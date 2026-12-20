@@ -6,7 +6,7 @@
 :root{--bg:#fff;--ink:#152340;--accent:#224fc9;--muted:#52647d;--line:#dae1ec;--wash:#edf3ff}
 body.dark{--accent:#94baff;--wash:#233654}
 body{overflow-x:clip}
-main{max-width:1020px;padding:26px 5%}
+main{max-width:1020px;padding:26px 32px}
 header{padding-bottom:20px;border-bottom:1px solid var(--line)}
 h1{font-size:clamp(18px,4vw,25px);letter-spacing:-.04em;color:var(--accent)}
 h1 span{color:var(--ink);font-weight:550}
@@ -99,7 +99,7 @@ body:has(#quiz:not([hidden])) header{display:none}
 }
 
 #folders,#workspace{margin-top:24px}
-#folderList a{display:flex;justify-content:space-between;align-items:center;padding:20px 0;border-bottom:1px solid var(--line);font-size:21px;font-weight:600;gap:12px}
+#folderList a{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-size:18px;font-weight:600;gap:12px}
 #folderList small{font-size:14px;white-space:nowrap;font-weight:400}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
@@ -108,8 +108,8 @@ a:hover{text-decoration:underline}
 #workspace summary{color:var(--accent)}
 nav button[aria-current]{color:var(--accent)}
 #folders form,#editor form{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:18px 0}
-#folders label,#editor label{flex:1 1 155px;min-width:0;padding:0}
-#folders input,#editor input{display:block;width:100%;margin-top:5px;height:44px}
+#newFolder label,#editor label{flex:1 1 155px;min-width:0;padding:0}
+#newFolder input,#editor input{display:block;width:100%;margin-top:5px;height:44px}
 #editor select{width:100%}
 #notice{color:var(--accent)}
 #browse h2{margin:0}
@@ -119,7 +119,25 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 main,main *{min-width:0}
 main{width:100%;overflow-wrap:anywhere}
 main input,main select,main button{max-width:100%}
+#folders{display:grid;grid-template-columns:1fr;gap:12px}
+#folders p{font-size:14px;line-height:1.55;margin:6px 0 12px}
+#folders details{margin:0}
+#folders summary{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:16px}
+#folders summary:after{font-size:20px}
+#folders #combine{margin:0 0 18px}
+#combine button{width:100%}
 #sources{flex:1 1 100%}
+#sources label:has(:disabled){color:var(--muted)}
+#sources label:has(:checked){color:var(--accent);font-weight:600}
+#sources small{margin-left:auto;white-space:nowrap}
+#sources small,#folderList small{flex:none}
+#sources input[type=checkbox]{width:18px;height:18px;margin:0;flex:none}
+@media(min-width:781px){
+ #folders{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(32px,5vw,68px);margin-top:36px}
+ #folders aside details:first-child{border:0}
+ #multi summary{padding-top:4px;font-size:18px}
+}
+
 #sources label{display:flex;align-items:center;gap:12px;min-height:44px}
 #listing table{table-layout:fixed}
 #listing td:empty{padding:0}
@@ -140,20 +158,28 @@ main input,main select,main button{max-width:100%}
 }
 </style></head><main><header><h1>TOEIC <span>Vocabulaire</span></h1><button id="theme">Mode sombre</button></header>
 <section id="folders" hidden>
+<div class="directory">
 <h2>Mes répertoires</h2>
 <div id="folderList"></div>
-<details><summary>Réviser plusieurs répertoires</summary>
-<form id="combine"><div id="sources"></div><button class="primary">Préparer le test</button></form>
-<p id="combineHelp">Sélectionne au moins deux répertoires contenant des mots.</p>
-</details>
 <form id="newFolder"><label>Nouveau répertoire<input required maxlength="70" placeholder="Nom du répertoire"></label><button class="primary">Créer</button></form>
 <p class="muted">Tes mots et ta progression sont enregistrés dans ce navigateur.</p>
+</div>
+<aside>
+<details id="multi">
+<summary>Réviser plusieurs répertoires</summary>
+<p id="combineHelp" class="muted" aria-live="polite"></p>
+<form id="combine">
+<div id="sources"></div>
+<button class="primary" disabled>Préparer le test</button>
+</form>
+</details>
 <details><summary>Transférer entre appareils</summary>
 <p>Exporte tes répertoires et ta progression puis importe le fichier sur l’autre appareil. Les séances en cours et les réglages restent sur cet appareil.</p>
 <p>Pour chaque mot, la fusion garde le bilan avec le plus de tentatives. À égalité, elle conserve le bilan local.</p>
 <div class="row"><button id="backup">Exporter mes données</button><button id="restore">Importer et fusionner</button></div>
 <input type="file" id="archive" accept=".json,application/json" hidden>
 </details>
+</aside>
 </section>
 <div id="workspace" hidden>
 <div class="row"><a href="?">Mes répertoires</a><strong id="folderName"></strong></div>
@@ -241,9 +267,20 @@ for(const item of catalog){
  box.name='source'
  box.value=item.id
  box.disabled=!n
- label.append(box,item.name)
+ label.append(box,el('span',item.name),el('small',link.querySelector('small').textContent))
  $('sources').append(label)
 }
+function updateSelection(){
+ const available=$('sources').querySelectorAll('input:enabled').length
+ const checked=$('sources').querySelectorAll('input:checked').length
+ $('combine').querySelector('button').disabled=checked<2
+ $('combineHelp').textContent=available<2
+   ? 'Ajoute des mots dans un deuxième répertoire pour lancer une révision croisée.'
+   : checked<2 ? 'Sélectionne au moins deux répertoires.' : checked+' répertoires sélectionnés'
+}
+$('combine').onchange=updateSelection
+updateSelection()
+$('multi').open=matchMedia('(min-width:781px)').matches
 function uniqueName(form,existing){
  const name=form.querySelector('input').value.trim()
  if(!name || existing.some(n=>n.toLowerCase()===name.toLowerCase())){
