@@ -114,12 +114,46 @@ nav button[aria-current]{color:var(--accent)}
 #notice{color:var(--accent)}
 #browse h2{margin:0}
 @media(max-width:550px){#editor label{flex-basis:100%}}
+
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+main,main *{min-width:0}
+main{width:100%;overflow-wrap:anywhere}
+main input,main select,main button{max-width:100%}
+#sources{flex:1 1 100%}
+#sources label{display:flex;align-items:center;gap:12px;min-height:44px}
+#listing table{table-layout:fixed}
+#listing td:empty{padding:0}
+@media(max-width:600px){
+ main{padding:16px max(14px,env(safe-area-inset-right)) 22px max(14px,env(safe-area-inset-left))}
+ input:not([type=checkbox]),select{font-size:16px}
+ main nav{justify-content:space-between;gap:4px}
+ nav button{font-size:clamp(13px,3.8vw,15px)}
+ #modes{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #parts{grid-template-columns:1fr}
+ #parts small{display:block}
+ #parts label{font-size:15px}
+ #listing tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);padding:8px 0}
+ #listing td{border:none;font-size:15px;padding:4px}
+ #listing td:first-child,#listing td:last-child{grid-column:1/-1;color:var(--muted);font-size:13px}
+ #quiz .row button{flex:auto}
+ #card{min-height:clamp(190px,36svh,360px)}
+}
 </style></head><main><header><h1>TOEIC <span>Vocabulaire</span></h1><button id="theme">Mode sombre</button></header>
 <section id="folders" hidden>
 <h2>Mes répertoires</h2>
 <div id="folderList"></div>
+<details><summary>Réviser plusieurs répertoires</summary>
+<form id="combine"><div id="sources"></div><button class="primary">Préparer le test</button></form>
+<p id="combineHelp">Sélectionne au moins deux répertoires contenant des mots.</p>
+</details>
 <form id="newFolder"><label>Nouveau répertoire<input required maxlength="70" placeholder="Nom du répertoire"></label><button class="primary">Créer</button></form>
 <p class="muted">Tes mots et ta progression sont enregistrés dans ce navigateur.</p>
+<details><summary>Transférer entre appareils</summary>
+<p>Exporte tes répertoires et ta progression puis importe le fichier sur l’autre appareil. Les séances en cours et les réglages restent sur cet appareil.</p>
+<p>Pour chaque mot, la fusion garde le bilan avec le plus de tentatives. À égalité, elle conserve le bilan local.</p>
+<div class="row"><button id="backup">Exporter mes données</button><button id="restore">Importer et fusionner</button></div>
+<input type="file" id="archive" accept=".json,application/json" hidden>
+</details>
 </section>
 <div id="workspace" hidden>
 <div class="row"><a href="?">Mes répertoires</a><strong id="folderName"></strong></div>
@@ -144,13 +178,53 @@ function readLocal(name){
 }
 const folders=JSON.parse(readLocal('toeicFolders')||'[]')
 const catalog=[{id:'ecl',name:'ECL'},...folders]
-const folder=catalog.find(f=>f.id===new URLSearchParams(location.search).get('folder'))
+const params=new URLSearchParams(location.search)
+const sources=catalog.filter(f=>params.getAll('source').includes(f.id))
+const cross=sources.length>=2
+const folder=cross?{id:'mixed',name:'Révision croisée'}:catalog.find(f=>f.id===params.get('folder'))
+const sourceKey=(id,name)=>id==='ecl'?name:name+':'+id
+const wordsOf=id=>JSON.parse(readLocal(sourceKey(id,'toeicWords'))||'{"names":[],"data":[]}')
+const scoresOf=id=>JSON.parse(readLocal(sourceKey(id,'toeicHistory'))||'{}')
+const originByWord=[]
+const mixedHistory={}
+if(cross){
+ $('editor').hidden=true
+ $('start').after(el('small','Les réponses sont enregistrées par répertoire si la sauvegarde est active. Termine le test avant de fermer cette page.'))
+ $('export').closest('details').hidden=true
+ $('reset').disabled=true
+ $('reset').style.display='none'
+}
 const key=name=>folder?.id==='ecl'?name:name+':'+folder?.id
 const additions=JSON.parse(readLocal(key('toeicWords'))||'{"names":[],"data":[]}')
 const names=folder?.id==='ecl'?[...baseNames]:[]
 const data=folder?.id==='ecl'?[...baseData]:[]
 names.push(...additions.names)
 data.push(...additions.data)
+for(const source of cross?sources:[]){
+ const extra=wordsOf(source.id),scores=scoresOf(source.id)
+ const offset=names.length
+ const groups=source.id==='ecl'?[...baseNames,...extra.names]:extra.names
+ const rows=source.id==='ecl'?[...baseData,...extra.data]:extra.data
+ names.push(...groups.map(n=>source.name+' · '+n))
+ rows.forEach(([g,...text],i)=>{
+   if(scores[i])mixedHistory[data.length]=scores[i]
+   originByWord.push([source.id,i])
+   data.push([offset+g,...text])
+ })
+}
+function saveMixed(id){
+ const [source,i]=originByWord[id]
+ const scores=scoresOf(source)
+ if(history[id])scores[i]=history[id]
+ else delete scores[i]
+ storeLocal(sourceKey(source,'toeicHistory'),scores)
+}
+$('combine').onsubmit=e=>{
+ e.preventDefault()
+ const query=new URLSearchParams(new FormData(e.target))
+ if(query.getAll('source').length<2)return alert($('combineHelp').textContent)
+ location.search=query.toString()
+}
 function storeLocal(k,value){
  try{localStorage.setItem(k,JSON.stringify(value));return true}
  catch{alert("Enregistrement impossible. Vérifie l’espace disponible et les autorisations du navigateur.");return false}
@@ -162,6 +236,13 @@ for(const item of catalog){
  const n=(extra.data?.length||0)+(item.id==='ecl'?baseData.length:0)
  link.append(el('small',n+(n===1?' mot':' mots')))
  $('folderList').append(link)
+ const label=el('label',''),box=document.createElement('input')
+ box.type='checkbox'
+ box.name='source'
+ box.value=item.id
+ box.disabled=!n
+ label.append(box,item.name)
+ $('sources').append(label)
 }
 function uniqueName(form,existing){
  const name=form.querySelector('input').value.trim()
@@ -222,7 +303,13 @@ $('newWord').onsubmit=e=>{
  $('english').focus()
  refreshView()
 }
-let history={},session=null,storage=true;try{history=JSON.parse(localStorage.getItem(key('toeicHistory'))||'{}');session=JSON.parse(localStorage.getItem(key('toeicSession'))||'null');if(localStorage.getItem('toeicDark')==='1')document.body.classList.add('dark')}catch(e){storage=false}function persist(){if(!$('save').checked)return;try{localStorage.setItem(key('toeicHistory'),JSON.stringify(history));localStorage.setItem(key('toeicSession'),JSON.stringify(session))}catch(e){$('storage').textContent='Sauvegarde indisponible dans ce navigateur.'}}$('storage').textContent=storage?'Progression enregistrée dans ce navigateur si le stockage local est autorisé.':'Stockage local indisponible.';function el(tag,txt){let e=document.createElement(tag);e.textContent=txt;return e}function show(id){
+let history={},session=null,storage=true;try{history=JSON.parse(localStorage.getItem(key('toeicHistory'))||'{}');session=JSON.parse(localStorage.getItem(key('toeicSession'))||'null');if(localStorage.getItem('toeicDark')==='1')document.body.classList.add('dark')}catch(e){storage=false}if(cross){history=mixedHistory;session=null}
+function persist(changed){if(!$('save').checked)return;
+ if(cross){
+   if(changed!==undefined)saveMixed(changed)
+   return
+ }
+ try{localStorage.setItem(key('toeicHistory'),JSON.stringify(history));localStorage.setItem(key('toeicSession'),JSON.stringify(session))}catch(e){$('storage').textContent='Sauvegarde indisponible dans ce navigateur.'}}$('storage').textContent=storage?'Progression enregistrée dans ce navigateur si le stockage local est autorisé.':'Stockage local indisponible.';function el(tag,txt){let e=document.createElement(tag);e.textContent=txt;return e}function show(id){
  $('folders').hidden=!!folder
  $('workspace').hidden=!folder||!['menu','browse'].includes(id)
  if(!folder)id='folders'
@@ -235,20 +322,30 @@ let history={},session=null,storage=true;try{history=JSON.parse(localStorage.get
 }
 function renderParts(checked){
  $('parts').replaceChildren()
- names.forEach((n,i)=>{let l=el('label','');let c=document.createElement('input');c.type='checkbox';c.checked=checked?checked.includes(i):i<3;c.value=i;c.onchange=count;l.append(c,n,el("small",data.filter(r=>r[0]===i).length));$('parts').append(l)})}
+ names.forEach((n,i)=>{let l=el('label','');let c=document.createElement('input');c.type='checkbox';c.checked=checked?checked.includes(i):cross||i<3;c.value=i;c.onchange=count;l.append(c,n,el("small",data.filter(r=>r[0]===i).length));$('parts').append(l)})}
 renderParts()
 function selected(){return [...$('parts').querySelectorAll('input:checked')].map(e=>+e.value)}function count(){let n=eligible().length;$('count').textContent=n+(n===1?' carte':' cartes');$('start').disabled=!n}count();$('all').onclick=()=>{$('parts').querySelectorAll('input').forEach(e=>e.checked=true);count()};$('none').onclick=()=>{$('parts').querySelectorAll('input').forEach(e=>e.checked=false);count()};function themeLabel(){
  $('theme').textContent=document.body.classList.contains('dark')?'Mode clair':'Mode sombre'
 }
 themeLabel()
-$('theme').onclick=()=>{document.body.classList.toggle('dark');themeLabel();try{localStorage.setItem('toeicDark',document.body.classList.contains('dark')?'1':'0')}catch(e){}};function mix(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}function start(ids,config){if(!ids.length)return;session={ids,config,index:0,answers:{},flipped:false,start:Date.now(),directions:ids.map(()=>config.dir==='mix'?(Math.random()<.5?'fr':'en'):config.dir),options:{},baseline:{}};persist();render();autoSpeak()}$('start').onclick=()=>{let ids=eligible();if($('shuffle').checked)ids=mix(ids);if($('priority').checked)ids.sort((a,b)=>(history[a]?.due||0)-(history[b]?.due||0));if($('limit').value!=='all')ids=ids.slice(0,+$('limit').value);start(ids,{mode:$('mode').value,dir:$('dir').value,articles:$('articles').checked,accents:$('accents').checked})};function current(){return data[session.ids[session.index]]}function direction(){return session.directions[session.index]}function target(){return current()[direction()==='fr'?1:2]}function norm(s){s=s.toLowerCase().replace(/[’']/g,"'").replace(/[-–]/g,' ').replace(/[.,…!?]/g,'').replace(/\s+/g,' ').trim();if(session.config.accents)s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(session.config.articles)s=s.replace(/^(a |an |the |un |une |des |du |de la |les |le |la |l')/,'');return s}function variants(s){let a=s.split(/\s*\/\s*|,\s*/);let first=a[0];return [...a,s,...a.slice(1).map(x=>first.startsWith('To ')?'to '+x:x),...a.map(x=>x.replace(/\s*\([^)]*\)/g,''))].map(norm)}function valid(v){let r=current();let a=variants(target());if(direction()==='en'&&r[3])a.push(...variants(r[3]));return a.includes(norm(v))}function mark(ok,value){let i=session.index,id=session.ids[i];if(session.answers[i])return;session.baseline ||= {};session.baseline[i]=history[id]?JSON.parse(JSON.stringify(history[id])):null;session.answers[i]={ok,value};let h={...(history[id]||{tries:0,correct:0,streak:0})};h.tries++;h.correct+=+ok;h.streak=ok?h.streak+1:0;h.due=Date.now()+(ok?Math.min(30,2**(h.streak-1))*86400000:0);history[id]=h;session.flipped=true;persist();render()}
-function editAnswer(){let i=session.index,id=session.ids[i],a=session.answers[i];if(!a)return;if(session.baseline && Object.prototype.hasOwnProperty.call(session.baseline,i)){let old=session.baseline[i];if(old)history[id]=old;else delete history[id]}else{if(!confirm('Réponse V1 : les compteurs seront corrigés, mais la série antérieure exacte est inconnue. Continuer ?'))return;let h=history[id];if(h){h.tries=Math.max(0,h.tries-1);h.correct=Math.max(0,h.correct-Number(a.ok));h.streak=a.ok?Math.max(0,h.streak-1):0;h.due=0;if(!h.tries)delete history[id]}}delete session.answers[i];session.done=false;session.flipped=false;persist();render()}
+$('theme').onclick=()=>{document.body.classList.toggle('dark');themeLabel();try{localStorage.setItem('toeicDark',document.body.classList.contains('dark')?'1':'0')}catch(e){}};function mix(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}function start(ids,config){if(!ids.length)return;session={ids,config,index:0,answers:{},flipped:false,start:Date.now(),directions:ids.map(()=>config.dir==='mix'?(Math.random()<.5?'fr':'en'):config.dir),options:{},baseline:{}};persist();render();autoSpeak()}$('start').onclick=()=>{let ids=eligible();if($('shuffle').checked)ids=mix(ids);if($('priority').checked)ids.sort((a,b)=>(history[a]?.due||0)-(history[b]?.due||0));if(cross){
+ const first=new Map()
+ for(const i of ids){
+   const source=originByWord[i][0]
+   if(!first.has(source))first.set(source,i)
+ }
+ if(first.size<2)return alert('Choisis des thèmes avec des mots disponibles dans au moins deux répertoires.')
+ const chosen=new Set(first.values())
+ ids=[...chosen,...ids.filter(i=>!chosen.has(i))]
+}
+if($('limit').value!=='all')ids=ids.slice(0,+$('limit').value);start(ids,{groups:cross?selected():null,mode:$('mode').value,dir:$('dir').value,articles:$('articles').checked,accents:$('accents').checked})};function current(){return data[session.ids[session.index]]}function direction(){return session.directions[session.index]}function target(){return current()[direction()==='fr'?1:2]}function norm(s){s=s.toLowerCase().replace(/[’']/g,"'").replace(/[-–]/g,' ').replace(/[.,…!?]/g,'').replace(/\s+/g,' ').trim();if(session.config.accents)s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(session.config.articles)s=s.replace(/^(a |an |the |un |une |des |du |de la |les |le |la |l')/,'');return s}function variants(s){let a=s.split(/\s*\/\s*|,\s*/);let first=a[0];return [...a,s,...a.slice(1).map(x=>first.startsWith('To ')?'to '+x:x),...a.map(x=>x.replace(/\s*\([^)]*\)/g,''))].map(norm)}function valid(v){let r=current();let a=variants(target());if(direction()==='en'&&r[3])a.push(...variants(r[3]));return a.includes(norm(v))}function mark(ok,value){let i=session.index,id=session.ids[i];if(session.answers[i])return;session.baseline ||= {};session.baseline[i]=history[id]?JSON.parse(JSON.stringify(history[id])):null;session.answers[i]={ok,value};let h={...(history[id]||{tries:0,correct:0,streak:0})};h.tries++;h.correct+=+ok;h.streak=ok?h.streak+1:0;h.due=Date.now()+(ok?Math.min(30,2**(h.streak-1))*86400000:0);history[id]=h;session.flipped=true;persist(id);render()}
+function editAnswer(){let i=session.index,id=session.ids[i],a=session.answers[i];if(!a)return;if(session.baseline && Object.prototype.hasOwnProperty.call(session.baseline,i)){let old=session.baseline[i];if(old)history[id]=old;else delete history[id]}else{if(!confirm('Réponse V1 : les compteurs seront corrigés, mais la série antérieure exacte est inconnue. Continuer ?'))return;let h=history[id];if(h){h.tries=Math.max(0,h.tries-1);h.correct=Math.max(0,h.correct-Number(a.ok));h.streak=a.ok?Math.max(0,h.streak-1):0;h.due=0;if(!h.tries)delete history[id]}}delete session.answers[i];session.done=false;session.flipped=false;persist(id);render()}
 function render(){show('quiz');let i=session.index,r=current(),a=session.answers[i],f=session.flipped||!!a,mode=session.config.mode; $('status').textContent=`${i+1} / ${session.ids.length} · ${Array.from($('modes').children).find(b=>b.value===mode)?.textContent||mode}`
  const answers=Object.values(session.answers)
  const correct=answers.filter(answer=>answer.ok).length
  $('missed').textContent='À revoir · '+(answers.length-correct)
  $('known').textContent='Acquis · '+correct
- $('progress').max=session.ids.length;$('progress').value=Object.keys(session.answers).length;$('category').textContent=`${names[r[0]]}`;$('lang').textContent=f?(direction()==='fr'?'ANGLAIS':'FRANÇAIS'):(direction()==='fr'?'FRANÇAIS':'ANGLAIS');$('word').textContent=f?target():r[direction()==='fr'?2:1];if(mode==='listen'&&!f)$('word').textContent='🔊 Écoute puis traduis';$('audio').disabled=mode==='listen'&&!f&&direction()==='fr';$('audioFr').disabled=mode==='listen'&&!f&&direction()==='en';$('edit').hidden=!a;$('note').textContent=f&&r[3]?'Autre signification : '+r[3]:'';$('hint').textContent=mode==='flash'?'Touche la carte pour la retourner ou glisse-la pour répondre.':'';$('flip').hidden=mode!=='flash';$('rating').hidden=mode!=='flash'||!!a;$('form').hidden=!['write','listen'].includes(mode)||!!a;$('answer').value='';$('choices').replaceChildren();if(mode==='qcm'){if(!session.options[i]){let key=direction()==='fr'?1:2;let others=mix(data.filter(x=>x!==r&&!variants(x[key]).some(v=>variants(target()).includes(v)))).map(x=>x[key]);session.options[i]=mix([target(),...new Set(others)].slice(0,4));persist()}for(let v of session.options[i]){let b=el('button',v);b.disabled=!!a;b.onclick=()=>mark(valid(v),v);$('choices').append(b)}}$('feedback').textContent=a?(a.ok?'Bonne réponse !':'À revoir — '+target()+(a.value?' · Ta réponse : '+a.value:'')):'';$('feedback').className=a?(a.ok?'good':'bad'):'';$('prev').disabled=i===0;$('next').disabled=!a;$('next').textContent=i===session.ids.length-1?'Résultats':'Suivant';$('skip').hidden=!!a;persist();if(mode==='write'&&!a&&!matchMedia('(pointer:coarse)').matches)$('answer').focus()}function flip(){if(session.config.mode==='flash'&&!session.answers[session.index]){session.flipped=!session.flipped
+ $('progress').max=session.ids.length;$('progress').value=Object.keys(session.answers).length;$('category').textContent=`${names[r[0]]}`;$('lang').textContent=f?(direction()==='fr'?'ANGLAIS':'FRANÇAIS'):(direction()==='fr'?'FRANÇAIS':'ANGLAIS');$('word').textContent=f?target():r[direction()==='fr'?2:1];if(mode==='listen'&&!f)$('word').textContent='🔊 Écoute puis traduis';$('audio').disabled=mode==='listen'&&!f&&direction()==='fr';$('audioFr').disabled=mode==='listen'&&!f&&direction()==='en';$('edit').hidden=!a;$('note').textContent=f&&r[3]?'Autre signification : '+r[3]:'';$('hint').textContent=mode==='flash'?'Touche la carte pour la retourner ou glisse-la pour répondre.':'';$('flip').hidden=mode!=='flash';$('rating').hidden=mode!=='flash'||!!a;$('form').hidden=!['write','listen'].includes(mode)||!!a;$('answer').value='';$('choices').replaceChildren();if(mode==='qcm'){if(!session.options[i]){let key=direction()==='fr'?1:2;let others=mix(data.filter(x=>(!session.config.groups||session.config.groups.includes(x[0]))&&x!==r&&!variants(x[key]).some(v=>variants(target()).includes(v)))).map(x=>x[key]);session.options[i]=mix([target(),...new Set(others)].slice(0,4));persist()}for(let v of session.options[i]){let b=el('button',v);b.disabled=!!a;b.onclick=()=>mark(valid(v),v);$('choices').append(b)}}$('feedback').textContent=a?(a.ok?'Bonne réponse !':'À revoir — '+target()+(a.value?' · Ta réponse : '+a.value:'')):'';$('feedback').className=a?(a.ok?'good':'bad'):'';$('prev').disabled=i===0;$('next').disabled=!a;$('next').textContent=i===session.ids.length-1?'Résultats':'Suivant';$('skip').hidden=!!a;persist();if(mode==='write'&&!a&&!matchMedia('(pointer:coarse)').matches)$('answer').focus()}function flip(){if(session.config.mode==='flash'&&!session.answers[session.index]){session.flipped=!session.flipped
  render()
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
    $('word').animate?.([{transform:'perspective(700px) rotateX(-80deg)',opacity:0},{transform:'perspective(700px) rotateX(0deg)',opacity:1}],180)
@@ -262,7 +359,7 @@ function finish(){show('result');let a=Object.values(session.answers),ok=a.filte
 }
 if(e.code==='Space'&&session.config.mode==='flash'){e.preventDefault();flip()}if(e.key==='Enter'&&session.answers[session.index])advance()});
 
-function eligible(){let filter=$('filter').value;return data.map((r,i)=>selected().includes(r[0])?i:-1).filter(i=>i>=0).filter(i=>filter==='all'||(filter==='weak'?(history[i]?.streak||0)<3:!!history[i]?.tries&&(history[i]?.due||0)<=Date.now()))}
+function eligible(){let filter=$('filter').value,groups=new Set(selected());return data.map((r,i)=>groups.has(r[0])?i:-1).filter(i=>i>=0).filter(i=>filter==='all'||(filter==='weak'?(history[i]?.streak||0)<3:!!history[i]?.tries&&(history[i]?.due||0)<=Date.now()))}
 const icons={
  flash:'M6 6h15v14H6z M3 16V3h15 M10 13h7',
  write:'M4 16L16 4l4 4L8 20H4z M13 7l4 4 M13 20h8',
@@ -286,7 +383,7 @@ for(const option of $('mode').options){
  $('modes').append(button)
 }
 syncModes()
-const settingsIds=['mode','dir','limit','shuffle','priority','articles','accents','save','filter','accent','rate','auto','vibrate'];function settings(){return {parts:selected(),...Object.fromEntries(settingsIds.map(id=>[id,$(id).type==='checkbox'?$(id).checked:$(id).value]))}}function applySettings(p){if(!p)return;if(Array.isArray(p.parts))$('parts').querySelectorAll('input').forEach(e=>e.checked=p.parts.includes(+e.value));for(let id of settingsIds)if(id in p){let e=$(id);if(e.type==='checkbox')e.checked=!!p[id];else if([...e.options].some(o=>o.value===p[id]))e.value=p[id]}syncModes();count()}try{applySettings(JSON.parse(localStorage.getItem(key('toeicSettings'))||'null'))}catch(e){}function saveSettings(){count();try{localStorage.setItem(key('toeicSettings'),JSON.stringify(settings()))}catch(e){}}$('menu').addEventListener('change',saveSettings);for(let id of ['all','none'])$(id).addEventListener('click',saveSettings);
+const settingsIds=['mode','dir','limit','shuffle','priority','articles','accents','save','filter','accent','rate','auto','vibrate'];function settings(){return {parts:selected(),...Object.fromEntries(settingsIds.map(id=>[id,$(id).type==='checkbox'?$(id).checked:$(id).value]))}}function applySettings(p){if(!p)return;if(!cross&&Array.isArray(p.parts))$('parts').querySelectorAll('input').forEach(e=>e.checked=p.parts.includes(+e.value));for(let id of settingsIds)if(id in p){let e=$(id);if(e.type==='checkbox')e.checked=!!p[id];else if([...e.options].some(o=>o.value===p[id]))e.value=p[id]}syncModes();count()}try{applySettings(JSON.parse(localStorage.getItem(key('toeicSettings'))||'null'))}catch(e){}function saveSettings(){count();try{localStorage.setItem(key('toeicSettings'),JSON.stringify(settings()))}catch(e){}}$('menu').addEventListener('change',saveSettings);for(let id of ['all','none'])$(id).addEventListener('click',saveSettings);
 $('export').onclick=()=>{let blob=new Blob([JSON.stringify({version:3,folderId:folder.id,history,session,settings:settings()},null,2)],{type:'application/json'});let a=el('a','');a.href=URL.createObjectURL(blob);a.download='toeic-progression.json';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};$('import').onclick=()=>$('importFile').click();$('importFile').onchange=async()=>{try{let p=JSON.parse(await $('importFile').files[0].text());if((p.folderId||'ecl')!==folder.id)return alert('Ouvre le répertoire correspondant à cette sauvegarde.');if(!p.history||typeof p.history!=='object'||Array.isArray(p.history)||Object.entries(p.history).some(([k,h])=>!/^\d+$/.test(k)||+k>=data.length||!h||!['tries','correct','streak','due'].every(x=>Number.isFinite(h[x])&&h[x]>=0)||h.correct>h.tries||h.streak>h.correct))throw Error();if(p.session&&(!Array.isArray(p.session.ids)||!p.session.ids.length||p.session.ids.some(i=>!Number.isInteger(i)||!data[i])||!Number.isInteger(p.session.index)||!p.session.ids[p.session.index]&&p.session.ids[p.session.index]!==0||!p.session.config||!p.session.answers||!Array.isArray(p.session.directions)))throw Error();if(!confirm('Remplacer la progression locale par cette sauvegarde ?'))return;history=p.history;session=p.session||null;applySettings(p.settings);$('save').checked=true;persist();saveSettings();home();alert('Progression importée')}catch(e){alert('Fichier de sauvegarde invalide ou inaccessible')}finally{$('importFile').value=''}};
 async function rateCard(ok,dx=0){
  const quiz=$('quiz')
@@ -317,6 +414,67 @@ async function rateCard(ok,dx=0){
  }
  mark(ok,'')
  advance()
+}
+function archiveData(){
+ return {format:'toeic-folders-1',items:catalog.map(({id,name})=>({id,name,words:wordsOf(id),scores:scoresOf(id)}))}
+}
+$('backup').onclick=()=>{
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(archiveData())],{type:'application/json'}))
+ link.download='toeic-repertoires.json'
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+function mergeArchive(archive){
+ if(archive.format!=='toeic-folders-1'||!Array.isArray(archive.items)||!archive.items.length)throw Error()
+ const changes=new Map(),seen=new Set(),merged=[...folders]
+ const text=v=>typeof v==='string'&&v.trim().length>0
+ for(const {id,name,words,scores} of archive.items){
+   if(typeof id!=='string'||!/^[a-z0-9]+$/.test(id)||seen.has(id)||!text(name)||!Array.isArray(words.names)||!words.names.every(text)||!Array.isArray(words.data)||!scores||typeof scores!=='object'||Array.isArray(scores))throw Error()
+   seen.add(id)
+   const size=(id==='ecl'?baseNames.length:0)+words.names.length
+   for(const row of words.data){
+     if(!Array.isArray(row)||row.length!==4||!Number.isInteger(row[0])||row[0]<0||row[0]>=size||!text(row[1])||!text(row[2])||typeof row[3]!=='string')throw Error()
+   }
+   const current=wordsOf(id),local=scoresOf(id)
+   const existing=catalog.find(f=>f.id===id)
+   if(existing&&existing.name!==name)throw Error('conflict')
+   if(!existing)merged.push({id,name})
+   for(const field of ['names','data']){
+     const a=current[field],b=words[field]
+     if(a.some((v,i)=>i<b.length&&JSON.stringify(v)!==JSON.stringify(b[i])))throw Error('conflict')
+     if(b.length>a.length)current[field]=b
+   }
+   for(const [i,h] of Object.entries(scores)){
+     if(!/^(0|[1-9][0-9]*)$/.test(i)||+i>=words.data.length+(id==='ecl'?baseData.length:0)||!h||!['tries','correct','streak','due'].every(k=>Number.isSafeInteger(h[k])&&h[k]>=0)||h.correct>h.tries||h.streak>h.correct)throw Error()
+     if(!local[i]||local[i].tries<h.tries)local[i]=h
+   }
+   changes.set(sourceKey(id,'toeicWords'),JSON.stringify(current))
+   changes.set(sourceKey(id,'toeicHistory'),JSON.stringify(local))
+ }
+ changes.set('toeicFolders',JSON.stringify(merged))
+ return changes
+}
+$('restore').onclick=()=>$('archive').click()
+$('archive').onchange=async e=>{
+ const input=e.target
+ try{
+   const changes=mergeArchive(JSON.parse(await input.files[0].text()))
+   if(!confirm('Fusionner ces données avec celles de cet appareil ?'))return
+   const before=new Map()
+   try{
+     for(const [k,v] of changes){
+       before.set(k,localStorage.getItem(k))
+       localStorage.setItem(k,v)
+     }
+   }catch{
+     for(const [k,v] of [...before].reverse())v===null?localStorage.removeItem(k):localStorage.setItem(k,v)
+     throw Error('storage')
+   }
+   location.reload()
+ }catch(err){
+   alert(err.message==='conflict'?'Les listes de mots ont été modifiées différemment sur les deux appareils. Import annulé pour protéger tes données.':err.message==='storage'?'Espace de stockage insuffisant.':'Fichier invalide. Utilise le fichier exporté depuis Mes répertoires.')
+ }finally{input.value=''}
 }
 let drag=null,suppress=false;const card=$('card');card.addEventListener('pointerdown',e=>{if(session?.config.mode!=='flash'||session.answers[session.index]||!e.isPrimary||e.button!==0)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};card.setPointerCapture(e.pointerId)});card.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)<Math.abs(dy))return;card.classList.add('drag');card.style.transform=`translateX(${dx}px) rotate(${dx/20}deg)`;card.dataset.swipe=dx>20?'yes':dx< -20?'no':''});function clearDrag(){drag=null;card.style.transform='';delete card.dataset.swipe;card.classList.remove('drag')}card.addEventListener('pointercancel',clearDrag);card.addEventListener('pointerup',e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.3){suppress=true;setTimeout(()=>suppress=false,350);if($('vibrate').checked&&navigator.vibrate)navigator.vibrate(35);rateCard(dx>0,dx)}else{clearDrag()}});card.addEventListener('click',e=>{if(suppress){e.stopImmediatePropagation();e.preventDefault()}},true);
 </script><script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(console.error)); }</script></html>
