@@ -1,0 +1,46 @@
+#dashboard{margin:24px 0;padding-bottom:20px;border-bottom:1px solid var(--line)}
+#dashboard h2,#dashboard p{margin:8px 0}
+#dashboard select,#folders select{width:auto;display:inline-block}
+#dashboard details{margin-top:8px}
+#dashboard progress{height:12px;margin:12px 0}
+#daily,#totals,#dayInfo,#rules{font-size:15px;color:var(--muted)}
+#chart{display:flex;align-items:end;height:108px;border-bottom:1px solid var(--line);margin:18px 0}
+#chart span{background:var(--accent);flex:1;margin:0 0.1%;max-width:14.3%;min-width:0}
+#calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
+#calendar.year{grid-template-columns:repeat(auto-fit,minmax(18px,1fr));gap:3px}
+#calendar button{padding:0;min-height:32px}
+#calendar.year button{min-height:18px}
+#calendar .studied,#pairs [aria-pressed=true]{background:var(--accent);color:var(--bg)}
+#hard p{padding:8px 0;border-bottom:1px solid var(--line)}
+#rules{line-height:1.45}
+#rating{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}
+#quiz #rating button{font-size:15px;padding:8px}
+#card .word{font-size:calc(clamp(26px,4.5vw,46px) * var(--scale,1))}
+#pairs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#pairs div{display:grid;gap:8px}
+#pairs button{overflow-wrap:anywhere;min-height:58px}
+#pairs p{grid-column:1/-1}
+.matching #quiz>:is(#card,#scores,#feedback,#choices,#rating,.row:last-child),
+.focused #quiz>:is(#scores,#progress,.row:first-child,.row:last-child,.row:has(#audio)),.focused #hint,.focused #favorite{display:none}
+.focused #card{min-height:60svh}
+#manage{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+#manage details,#paste{width:100%}
+textarea,dialog{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:12px;border-radius:8px}
+#paste{margin:10px 0}
+dialog{max-width:min(94vw,520px)}
+dialog::backdrop{background:#10183380}
+#modify input,#modify select{width:100%;margin:4px 0}
+#modify .row{margin-top:16px}
+#removeWord{color:var(--muted)}
+#listing td:last-child button{min-height:36px;font-size:13px;margin:2px}
+#listing td{overflow-wrap:anywhere}
+@media(min-width:601px){#listing td:last-child{width:23%}}
+@media(max-width:600px){
+ #dashboard .row{gap:4px}
+ #dashboard h2{font-size:20px}
+ #listing td:nth-child(4){grid-column:1/-1}
+ #rating{grid-template-columns:1fr 1fr}
+ #tools button{font-size:14px}
+ #chart span{margin:0;min-width:0}
+ #chart{overflow:hidden}
+}
