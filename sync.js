@@ -58,7 +58,7 @@ async function authenticate(account){
  account.token=auth.id_token
  account.refresh=auth.refresh_token
  account.until=Date.now()+Number(auth.expires_in)*1000
- vault.setItem('@account',syncJSON(account))
+ sessionStorage.setItem(accountSlot,syncJSON(account))
  return account.token
 }
 function imageRefs(state){
@@ -183,7 +183,8 @@ async function synchronize(manual=false){
  }
 }
 function initializeSync(){
- syncAccount=JSON.parse(vault.getItem('@account')||'null')
+ syncAccount=tabAccount
+ initializeAccounts()
  $('syncImages').checked=vault.getItem('@syncImages')==='1'
  $('syncImages').onchange=()=>{
    vault.setItem('@syncImages',$('syncImages').checked?'1':'0')
@@ -196,45 +197,6 @@ function initializeSync(){
    else synchronize()
  }
  renderMeter()
- $('syncLogin').onsubmit=async e=>{
-   e.preventDefault()
-   const button=e.target.querySelector('button')
-   button.disabled=true
-   try{
-     const url=syncOrigin($('syncURL').value.trim())
-     const key=$('syncKey').value.trim()
-     const credentials=syncJSON({email:$('syncMail').value.trim(),password:$('syncPass').value,returnSecureToken:true})
-     $('syncPass').value=''
-     const response=await requestSync('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(key),{
-       method:'POST',headers:{'Content-Type':'application/json'},body:credentials
-     })
-     const a=await response.json()
-     if(!a.localId||!a.idToken)throw Error('auth')
-     const path=url+'/users/'+encodeURIComponent(a.localId)+'/state.json?shallow=true'
-     const probe=await fetch(path,{signal:AbortSignal.timeout(20000),cache:'no-store',credentials:'omit',redirect:'error'})
-     if(![401,403].includes(probe.status))throw Error('public')
-     const previous=vault.getItem('@identity')
-     const identity=url+'/'+a.localId
-     if(previous&&previous!==identity&&!confirm('Changer de compte enverra tes données locales vers un autre compte. Continuer ?'))return
-     if(previous!==identity)for(const k of ['@head','@base','@remoteSize','@syncTime'])vault.removeItem(k)
-     syncAccount={url,key,uid:a.localId,refresh:a.refreshToken,token:a.idToken,until:Date.now()+Number(a.expiresIn)*1000}
-     vault.setItem('@identity',identity)
-     vault.setItem('@account',syncJSON(syncAccount))
-     renderMeter()
-     await synchronize(true)
-   }catch(err){
-     syncUI(err.message==='public'?'Base ouverte en lecture. Accès bloqué. Applique les règles privées.':'Connexion impossible. Vérifie les paramètres Firebase et le compte.')
-   }finally{button.disabled=false}
- }
- $('syncOff').onclick=()=>{
-   syncAccount=null
-   vault.removeItem('@account')
-   $('syncImages').checked=false
-   vault.removeItem('@syncImages')
-   vault.removeItem('@syncTime')
-   $('syncLogin').reset()
-   syncUI('Appareil déconnecté. Les copies locales et en ligne sont conservées.')
- }
  $('syncNow').onclick=()=>synchronize(true)
  const auto=()=>{if(!document.hidden&&navigator.onLine&&syncAccount&&!$('pauseCloud').checked)synchronize()}
  window.addEventListener('online',auto)

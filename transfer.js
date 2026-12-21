@@ -1,5 +1,6 @@
 // Firebase is an optional replica. The last common version and all working data live in IndexedDB.
-const storageLimit=1_000_000_000, monthlyLimit=10_000_000_000, pauseAt=.90
+let storageLimit=50_000_000
+const monthlyLimit=5_000_000_000, pauseAt=.90
 const bytesOf=value=>new TextEncoder().encode(value).length
 const quotaMonth=()=>new Date().toISOString().slice(0,7)
 const quotaKey=()=> '@usage:'+vault.getItem('@identity')+':'+quotaMonth()
@@ -15,9 +16,9 @@ function quotaStatus(meter){
 function renderMeter(meter=readMeter()){
  const format=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(n/1e6)+' Mo'
  const down=meter.local+meter.others
- $('remoteUsage').textContent=format(meter.storage)+' / 1 Go'
+ $('remoteUsage').textContent=format(meter.storage)+' / '+format(storageLimit)
  $('remoteBar').value=meter.storage/storageLimit
- $('monthlyUsage').textContent=format(down)+' / 10 Go'
+ $('monthlyUsage').textContent=format(down)+' / 5 Go'
  $('monthlyBar').value=down/monthlyLimit
  const status=quotaStatus(meter)
  $('quotaAlert').hidden=status==='ok'
@@ -36,8 +37,16 @@ function estimateSize(record,index){
 }
 async function meteredClient(account,manual){
  const meter=readMeter()
- if(quotaStatus(meter)==='pause'&&!manual)throw Error('limit')
+ if(meter.local+meter.others>=monthlyLimit*pauseAt)throw Error('limit')
  const token=await authenticate(account)
+ if(!account.admin){
+   const {value}=await accountRequest('member/limit',token)
+   meter.local+=4096
+   if(![10,25,50].includes(value))throw Error('auth')
+   storageLimit=value*1e6
+   rememberMeter(meter)
+ }
+ if(quotaStatus(meter)==='pause'&&!manual)throw Error('limit')
  const root=syncOrigin(account.url)+'/users/'+encodeURIComponent(account.uid)+'/'
  const month='usage/'+quotaMonth(),auth='?auth='+encodeURIComponent(token)
  async function call(path,options={},expected=0){
@@ -53,6 +62,9 @@ async function meteredClient(account,manual){
    try{
      if(meter.local+meter.others+8192<monthlyLimit*pauseAt)
        await call(month+'/'+meter.device,{method:'PUT',body:String(meter.local+4096)})
+     if(meter.local+meter.others+8192<monthlyLimit*pauseAt){
+       await call('summary',{method:'PUT',body:syncJSON({storage:meter.storage,down:meter.local+meter.others,month:quotaMonth()})})
+     }
    }finally{rememberMeter(meter)}
  }
  const totals=(await call(month)).data||{}

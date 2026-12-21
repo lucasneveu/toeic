@@ -1,5 +1,5 @@
-const CACHE = 'toeic-v14';
-const ASSETS = ['./','./transfer.js?v=14','./storage.js?v=14','./app.js?v=14','./trash.js?v=14','./sync.js?v=14','./pictures.js?v=14','./study.js?v=14','./library.js?v=14','./study.css?v=14','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const CACHE = 'toeic-v15';
+const ASSETS = ['./','./accounts.js?v=15','./firebase-config.js?v=15','./transfer.js?v=15','./storage.js?v=15','./app.js?v=15','./trash.js?v=15','./sync.js?v=15','./pictures.js?v=15','./study.js?v=15','./library.js?v=15','./study.css?v=15','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('toeic-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => { if(e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return; e.respondWith(fetch(e.request).then(response => { if(response.ok){const copy=response.clone(); caches.open(CACHE).then(c=>c.put(e.request,copy)).catch(()=>{}); } return response; }).catch(async () => (await caches.match(e.request)) || (e.request.mode === 'navigate' ? await caches.match('./index.html') : Response.error()))); });

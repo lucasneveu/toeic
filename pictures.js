@@ -5,7 +5,7 @@ function validCardShape(row){
 let pictureDb
 function openPictures(){
  if(!pictureDb)pictureDb=new Promise((resolve,reject)=>{
-   const request=indexedDB.open('toeic-pictures',1)
+   const request=indexedDB.open('toeic-pictures'+profileSuffix,1)
    request.onupgradeneeded=()=>request.result.createObjectStore('pictures')
    request.onsuccess=()=>resolve(request.result)
    request.onerror=()=>reject(request.error)

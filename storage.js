@@ -1,3 +1,14 @@
+// Session credentials never enter the guest vault or its backups.
+const accountSlot='toeic-tab:'+location.pathname.replace(/index[.]html$/,'')
+function readSessionAccount(){
+ try{
+   const a=JSON.parse(sessionStorage.getItem(accountSlot))
+   if(a&&a.key===firebaseProject.apiKey&&a.url===new URL(firebaseProject.databaseURL).origin&&/^[a-zA-Z0-9_-]+$/.test(a.uid)&&a.refresh)return a
+ }catch{}
+ return null
+}
+const tabAccount=readSessionAccount()
+const profileSuffix=tabAccount?':'+tabAccount.url+':'+tabAccount.uid:''
 // The in-memory view serves synchronous UI reads. Each event commits its changes together.
 const vault=(()=>{
  const records=new Map(),dirty=new Map()
@@ -18,7 +29,7 @@ const vault=(()=>{
  }
  async function init(){
    db=await new Promise((resolve,reject)=>{
-     const req=indexedDB.open('toeic-vocabulary',1)
+     const req=indexedDB.open('toeic-vocabulary'+profileSuffix,1)
      req.onupgradeneeded=()=>req.result.createObjectStore('records')
      req.onsuccess=()=>resolve(req.result)
      req.onerror=()=>reject(req.error)
@@ -28,7 +39,7 @@ const vault=(()=>{
    await run('readwrite',store=>{
      const check=store.get('@migration')
      check.onsuccess=()=>{
-       if(!check.result){
+       if(!check.result&&!tabAccount){
          for(const k of Object.keys(localStorage).filter(k=>owned.test(k))){
            const v=localStorage.getItem(k)
            if(v!==null){legacy.push([k,v]);store.put(v,k)}
@@ -117,10 +128,10 @@ async function showCapacity(){
 async function bootVocabulary(){
  await vault.init()
  document.getElementById('openSettings').addEventListener('click',showCapacity)
- for(const name of ['study','library','pictures','trash','transfer','sync','app']){
+ for(const name of ['study','library','pictures','trash','transfer','sync','accounts','app']){
    await new Promise((resolve,reject)=>{
      const script=document.createElement('script')
-     script.src='./'+name+'.js?v=14'
+     script.src='./'+name+'.js?v=15'
      script.onload=resolve
      script.onerror=reject
      document.body.append(script)

@@ -129,3 +129,14 @@ html:has(#settingsPanel[open]){overflow:hidden}
 #syncActions output{display:block;color:var(--muted)}
 #settingsPanel #quotaAlert{color:var(--ink);font-weight:600;background:var(--wash);padding:10px}
 #syncActions small{margin-bottom:8px;line-height:1.55}
+
+#profileButton{display:block;margin:0 0 14px auto;color:var(--accent);overflow-wrap:anywhere}
+#settingsPanel #syncMenu,#settingsPanel #adminMenu{scroll-margin-top:86px}
+#settingsPanel #loginFields,#settingsPanel #syncLogin,#settingsPanel #adminMenu[open]{display:grid;gap:10px}
+#settingsPanel #signupSection{padding:0}
+#adminMenu input{display:block;width:100%;margin-top:5px;font-size:1rem}
+#settingsPanel #profileLabel{display:block;overflow-wrap:anywhere;margin-bottom:10px}
+#exchange button{margin:4px 0}
+#exchange select{width:100%;display:block}
+#exchange label{padding:6px 0}
+#settingsPanel #syncMenu [hidden]{display:none!important}

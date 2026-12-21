@@ -1,0 +1,55 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "adminUid": {
+      ".read": "auth != null && auth.uid === data.val()"
+    },
+    "member": {
+      ".read": "auth != null && auth.uid === root.child('adminUid').val()",
+      ".write": "auth != null && auth.uid === root.child('adminUid').val()",
+      "limit": {
+        ".read": "auth != null && auth.uid === root.child('member/claim/uid').val() && root.child('member/active').val() === true",
+        ".validate": "newData.val() === 10 || newData.val() === 25 || newData.val() === 50"
+      },
+      "keys": {
+        "$code": {
+          ".read": "root.child('member/active').val() === true && !root.child('member/claim').exists() && root.child('member/expires').val() > now && data.val() === true"
+        }
+      },
+      "claim": {
+        ".write": "auth != null && auth.token.email_verified === true && auth.token.email === root.child('member/email').val() && !data.exists() && root.child('member/active').val() === true && root.child('member/expires').val() > now && newData.child('uid').val() === auth.uid && newData.child('code').isString() && newData.child('code').val().matches(/^[0-9a-f-]{36}$/) && root.child('member/keys').child(newData.child('code').val()).val() === true",
+        ".validate": "newData.hasChildren(['uid','code'])",
+        "uid": {
+          ".read": "auth != null && auth.uid === data.val() && root.child('member/active').val() === true",
+          ".validate": "newData.isString()"
+        },
+        "code": { ".validate": "newData.isString()" },
+        "$other": { ".validate": false }
+      }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && (auth.uid === root.child('adminUid').val() || (auth.token.email_verified === true && auth.uid === root.child('member/claim/uid').val() && root.child('member/active').val() === true))",
+        ".write": "auth != null && auth.uid === $uid && (auth.uid === root.child('adminUid').val() || (auth.token.email_verified === true && auth.uid === root.child('member/claim/uid').val() && root.child('member/active').val() === true))",
+        "state": {
+          ".validate": "newData.hasChildren(['format','version','index']) && newData.child('format').val() === 2 && newData.child('index').isString() && newData.child('version').isString()"
+        },
+        "blocks": {
+          "$id": { ".validate": "newData.isString() && newData.val().length <= 500000" }
+        },
+        "images": {
+          "$id": { ".validate": "newData.isString() && newData.val().length <= 8000000" }
+        },
+        "usage": {
+          "$month": { "$device": { ".validate": "newData.isNumber() && newData.val() >= 0" } }
+        },
+        "summary": {
+          ".read": "auth != null && auth.uid === root.child('adminUid').val() && $uid === root.child('member/claim/uid').val()",
+          ".validate": "newData.hasChildren(['storage','down','month']) && newData.child('storage').isNumber() && newData.child('down').isNumber() && newData.child('month').isString()"
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

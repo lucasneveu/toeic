@@ -156,7 +156,7 @@ main input,main select,main button{max-width:100%}
  #quiz .row button{flex:auto}
  #card{min-height:clamp(190px,36svh,360px)}
 }
-</style><link rel="stylesheet" href="study.css?v=14"></head><main><header><h1>TOEIC <span>Vocabulaire</span></h1><button type="button" id="openSettings" aria-label="Ouvrir les paramètres" aria-haspopup="dialog" aria-controls="settingsPanel" aria-expanded="false">
+</style><link rel="stylesheet" href="study.css?v=15"></head><main><header><h1>TOEIC <span>Vocabulaire</span></h1><button type="button" id="openSettings" aria-label="Ouvrir les paramètres" aria-haspopup="dialog" aria-controls="settingsPanel" aria-expanded="false">
 <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
 </button></header>
 <dialog id="settingsPanel" aria-labelledby="settingsTitle">
@@ -171,18 +171,26 @@ main input,main select,main button{max-width:100%}
 </details>
 <details id="binMenu"><summary>Corbeille <span id="binCount"></span></summary>
 <p>Restauration possible pendant 30 jours. Les sauvegardes précédentes peuvent conserver une copie.</p><div id="binList"></div></details>
-<details id="syncMenu"><summary>Synchronisation entre appareils</summary>
+<details id="syncMenu"><summary>Compte et synchronisation</summary>
+<strong id="profileLabel">Invité</strong>
 <p id="syncState" role="status">Désactivée. Tes données restent sur cet appareil.</p>
-<label class="cloudOption"><input id="syncImages" type="checkbox">Synchroniser les images sur cet appareil</label>
-<p>Sans cette option, les images restent locales. Les images déjà envoyées sont conservées. Pour récupérer une illustration, active l’option sur les deux appareils.</p>
+<div id="imageOption" hidden><label class="cloudOption"><input id="syncImages" type="checkbox">Synchroniser les images sur cet appareil</label>
+<p>Sans cette option, les images restent locales. Les images déjà envoyées sont conservées. Pour récupérer une illustration, active l’option sur les deux appareils.</p></div>
 <form id="syncLogin">
-<p>Utilise un projet Firebase Spark personnel avec accès privé. <a href="https://github.com/lucasneveu/toeic/blob/main/SYNCHRONISATION.md" target="_blank" rel="noopener">Guide de configuration</a></p>
-<label>Adresse de la base Firebase<input id="syncURL" type="url" required placeholder="https://…firebasedatabase.app"></label>
-<label>Clé API Web Firebase<input id="syncKey" required autocomplete="off"></label>
+<p id="setupHint" hidden>Le mode invité fonctionne sans compte. <a href="https://github.com/lucasneveu/toeic/blob/main/SYNCHRONISATION.md" target="_blank" rel="noopener">Configurer Firebase</a></p>
+<div id="loginFields">
 <label>Adresse e-mail<input id="syncMail" required type="email" autocomplete="username"></label>
-<label>Mot de passe Firebase<input id="syncPass" type="password" required autocomplete="current-password"></label>
-<p>La connexion active le transfert des mots, résultats, favoris, activités et de la corbeille vers ton compte. Les séances en cours restent locales.</p>
-<button class="primary">Connecter et synchroniser</button></form>
+<label>Mot de passe<input id="syncPass" type="password" required autocomplete="current-password"></label>
+<button class="primary" id="loginButton">Se connecter</button>
+<button type="button" id="forgot">Mot de passe oublié</button>
+<details id="signupSection"><summary>Créer un compte sur invitation</summary>
+<label>Code ou lien d’invitation<input id="inviteCode" autocomplete="off"></label>
+<p>Renseigne ton adresse invitée et un nouveau mot de passe ci-dessus. Après confirmation de ton adresse, reviens ici et connecte-toi avec ton invitation.</p>
+<button type="button" id="register">Créer mon compte</button>
+<button type="button" id="resend">Renvoyer le mail de vérification</button></details>
+<p>Le profil invité reste séparé. La connexion synchronise tes mots et tes résultats. Les images sont facultatives. Déconnecte-toi sur un appareil partagé.</p>
+</div>
+<button type="button" id="guestMode">Continuer sans compte</button></form>
 <div id="syncActions" hidden>
 <label class="cloudOption"><input id="pauseCloud" type="checkbox">Suspendre la synchronisation automatique</label>
 <strong>Consommation estimée de Firebase</strong>
@@ -190,8 +198,18 @@ main input,main select,main button{max-width:100%}
 <label>Téléchargements du mois <output id="monthlyUsage"></output><progress id="monthlyBar" max="1"></progress></label>
 <p id="quotaAlert" role="alert" hidden></p>
 <small>Estimations de cette application. Alerte à 80 %, pause à 90 %. Vérifie les chiffres réels dans <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase</a>.</small>
-<button id="syncNow">Synchroniser maintenant</button>Synchroniser maintenant</button>
-<button id="syncOff">Déconnecter cet appareil</button></div></details>
+<button id="syncNow">Synchroniser maintenant</button>
+<button id="syncOff">Se déconnecter</button></div></details>
+<details id="adminMenu" hidden><summary>Administration</summary>
+<p id="adminStatus" role="status"></p><p id="memberUsage"></p>
+<label>Stockage en ligne du membre<select id="memberLimit"><option value="10">10 Mo</option><option value="25">25 Mo</option><option value="50" selected>50 Mo</option></select></label>
+<button id="saveLimit" hidden>Enregistrer la limite</button>
+<form id="issueInvite"><label>Adresse e-mail de la personne invitée<input type="email" required id="inviteEmail"></label>
+<button class="primary">Générer une invitation</button></form>
+<div id="inviteResult" hidden><label>Lien privé valable sept jours<input id="inviteLink" readonly></label>
+<button id="copyInvite">Copier le lien</button></div>
+<button id="toggleMember" hidden></button><button id="refreshMember">Actualiser</button>
+</details>
 <details><summary>Transférer entre appareils</summary>
 <p>Exporte tes répertoires, leurs images et ta progression puis importe le fichier sur l’autre appareil. Les séances, le calendrier et les réglages restent sur cet appareil.</p>
 <p>Pour chaque mot, la fusion garde le bilan avec le plus de tentatives. À égalité, elle conserve le bilan local.</p>
@@ -234,6 +252,7 @@ main input,main select,main button{max-width:100%}
 })()
 </script>
 <section id="dashboard" hidden>
+<button id="profileButton">Mon compte</button>
 <div class="row"><h2>Activité du jour</h2><label>Objectif <select id="goal"><option>10</option><option>20</option><option>30</option></select> mots</label></div>
 <details id="lastPause" hidden><summary>Dernière séance interrompue</summary><div id="lastReport"></div></details><div id="daily"></div><progress id="goalBar" aria-label="Objectif quotidien"></progress>
 <div class="row"><p id="mastery"></p><a id="continue">Continuer ma révision</a></div>
@@ -246,6 +265,12 @@ main input,main select,main button{max-width:100%}
 <div class="directory">
 <h2>Mes répertoires</h2>
 <div id="folderList"></div>
+<details id="exchange"><summary>Partager un répertoire</summary>
+<p>Le fichier contient les catégories, les mots et les illustrations disponibles, sans les résultats personnels. Le destinataire reçoit une copie indépendante.</p>
+<label>Répertoire<select id="exchangeDeck"></select></label>
+<button id="sendDeck">Exporter pour partager</button>
+<button id="receiveDeck">Importer un répertoire partagé</button>
+<input hidden id="deckFile" type="file" accept=".json,application/json"></details>
 <button id="installEcl" hidden>Restaurer ECL</button>
 <dialog id="deleteDialog" aria-labelledby="deleteTitle">
 <form method="dialog" id="deleteForm">
@@ -312,4 +337,4 @@ main input,main select,main button{max-width:100%}
 <img id="editPreview" alt="Aperçu" hidden><button id="removePicture" type="button" hidden>Retirer l’image</button></div>
 <div class="row"><button type="button" id="removeWord">Supprimer</button><button type="button" id="cancelEdit">Annuler</button><button class="primary">Enregistrer</button></div></form></dialog>
 <div id="storageWarning" role="alert" hidden></div></main>
-<script src="storage.js?v=14"></script><script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(console.error)); }</script></html>
+<script src="firebase-config.js?v=15"></script><script src="storage.js?v=15"></script><script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(console.error)); }</script></html>
