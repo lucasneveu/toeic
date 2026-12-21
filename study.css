@@ -54,9 +54,12 @@ dialog::backdrop{background:#10183380}
 
 /* Panneau de paramètres */
 #openSettings,#closeSettings{display:grid;place-items:center;width:44px;height:44px;padding:0}
-#openSettings{color:var(--ink);background:transparent}
+#openSettings svg{pointer-events:none}
+#openSettings{touch-action:manipulation;color:var(--ink);background:transparent}
 #openSettings:hover,#closeSettings:hover{background:var(--wash);color:var(--accent)}
 html:has(#settingsPanel[open]){overflow:hidden}
+#settingsPanel:not([open]){display:none}
+#settingsPanel[open]{display:block;z-index:10}
 #settingsPanel{
  position:fixed;inset:0 0 0 auto;margin:0;
  width:min(100%,440px);max-width:100%;

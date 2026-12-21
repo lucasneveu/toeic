@@ -197,20 +197,6 @@ function initializeStudy(){
 
  }
  appearance.onchange=()=>{localStorage.setItem('toeicAppearance',appearance.value);apply()}
- const panel=$('settingsPanel')
- const opener=$('openSettings')
- opener.onclick=()=>{
-   panel.showModal()
-   opener.setAttribute('aria-expanded','true')
-   panel.scrollTop=0
- }
- $('closeSettings').onclick=()=>panel.close()
- panel.onclose=()=>opener.setAttribute('aria-expanded','false')
- panel.onclick=e=>{
-   if(e.target!==panel)return
-   const rect=panel.getBoundingClientRect()
-   if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)panel.close()
- }
  const size=$('textSize')
  size.value=readLocal('toeicTextSize')||'100'
  const resize=()=>{
