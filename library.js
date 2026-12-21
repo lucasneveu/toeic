@@ -191,7 +191,7 @@ async function excel(file){
 
 const snapshotKey='toeicRollback'
 function appKeys(){
- return Object.keys(localStorage).filter(k=>/^toeic(?:Day:|Words|History|Session|Settings|Folders|Library|Favorites|Goal|Scale|TextSize|Appearance|Last|Dark)/.test(k))
+ return Object.keys(localStorage).filter(k=>/^toeic(?:EclRemoved|Pause|Day:|Words|History|Session|Settings|Folders|Library|Favorites|Goal|Scale|TextSize|Appearance|Last|Dark)/.test(k))
 }
 function snapshot(){
  try{
@@ -205,6 +205,12 @@ function snapshot(){
 }
 function initializeLibrary(){
  initializePictures()
+ $('installEcl').hidden=includeEcl
+ $('installEcl').onclick=()=>{
+   localStorage.removeItem('toeicEclRemoved')
+   location.reload()
+ }
+ $('cancelDelete').onclick=()=>$('deleteDialog').close()
  snapshot()
  window.addEventListener('pagehide',snapshot)
  const saved=JSON.parse(readLocal(snapshotKey)||'null')
@@ -291,4 +297,76 @@ function mergeMetadata(archive,changes){
  }
  changes.set('toeicLibrary',JSON.stringify(merged))
  changes.set('toeicFavorites',JSON.stringify([...saved]))
+}
+
+function confirmFolderRemoval(item,count){
+ const dialog=$('deleteDialog')
+ $('deleteDescription').textContent='« '+item.name+' » contient '+count+(count===1?' mot.':' mots.')+
+   (item.id==='ecl'?' Tu pourras réinstaller la liste d’origine, sans tes modifications.':'')
+ $('deleteForm').onsubmit=async e=>{
+   e.preventDefault()
+   $('confirmDelete').disabled=true
+   try{
+     await removeFolderData(item)
+     location.reload()
+   }catch{
+     $('confirmDelete').disabled=false
+     dialog.close()
+     alert('Suppression annulée. Recharge la page et vérifie tes répertoires.')
+   }
+ }
+ dialog.showModal()
+}
+async function removeFolderData(item){
+ const id=item.id
+ const changes=new Map()
+ const images=new Set(rowsFor(id).flatMap(row=>row?.[4]?[row[4]]:[]))
+ const currentFolders=JSON.parse(localStorage.getItem('toeicFolders')||'[]')
+ if(id==='ecl')changes.set('toeicEclRemoved','1')
+ else changes.set('toeicFolders',JSON.stringify(currentFolders.filter(f=>f.id!==id)))
+ const edits=JSON.parse(localStorage.getItem('toeicLibrary')||'{}')
+ delete edits[id]
+ changes.set('toeicLibrary',JSON.stringify(edits))
+ const stars=JSON.parse(localStorage.getItem('toeicFavorites')||'[]')
+ changes.set('toeicFavorites',JSON.stringify(stars.filter(k=>!k.startsWith(id+':'))))
+ for(const suffix of ['Words','History','Session','Settings']){
+   changes.set(sourceKey(id,'toeic'+suffix),null)
+ }
+ if(JSON.parse(readLocal('toeicLast')||'null')===id)changes.set('toeicLast',null)
+ const report=JSON.parse(readLocal('toeicPause')||'null')
+ if(report&&(report.sourceIds?.includes(id)||(!report.sourceIds&&[item.name,'Révision croisée'].includes(report.folder)))){
+   changes.set('toeicPause',null)
+ }
+ for(const k of Object.keys(localStorage).filter(k=>k.startsWith('toeicDay:'))){
+   const day=JSON.parse(localStorage.getItem(k))
+   let modified=false
+   for(const ref of Object.keys(day.words)){
+     if(ref.startsWith(id+':')){delete day.words[ref];modified=true}
+   }
+   if(modified)changes.set(k,Object.keys(day.words).length?JSON.stringify(day):null)
+ }
+ const before=new Map()
+ function write(k,v){
+   if(v===null)localStorage.removeItem(k)
+   else localStorage.setItem(k,v)
+ }
+ try{
+   for(const [k,v] of [...changes].sort((a,b)=>Number(a[1]!==null)-Number(b[1]!==null))){
+     before.set(k,localStorage.getItem(k))
+     write(k,v)
+   }
+ }catch(err){
+   for(const [k,v] of [...before].reverse())write(k,v)
+   throw err
+ }
+ // A photo may also belong to a different folder or the daily recovery copy.
+ if(images.size){
+   try{
+     for(const k of [...appKeys(),snapshotKey]){
+       const raw=readLocal(k)||''
+       for(const match of raw.matchAll(/[a-f0-9]{64}/g))images.delete(match[0])
+     }
+     if(images.size)await pictureStore(store=>images.forEach(key=>store.delete(key)),'readwrite')
+   }catch{alert('Répertoire supprimé. Certaines images peuvent rester en mémoire sur cet appareil.')}
+ }
 }

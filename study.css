@@ -100,3 +100,17 @@ html:has(#settingsPanel[open]){overflow:hidden}
 #word:empty{display:none}
 #modify .pictureField{margin-bottom:14px}
 #modify{max-height:90svh;overflow:auto}
+
+#folderList>div{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+#folderList a{flex:1;border:0}
+#folderList button{background:transparent;color:var(--muted);border:0;font-size:.875rem}
+#folderList button:hover{color:var(--ink);text-decoration:underline}
+#installEcl{margin:12px 0}
+#deleteDialog{width:min(92vw,460px);padding:24px}
+#folders #deleteForm{display:block;margin:0}
+#folders #deleteDescription{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+#deleteDialog .row{margin-top:22px}
+#confirmDelete{background:#ac2638;color:white;border:0}
+@media(max-width:480px){
+ #folderList a{align-items:flex-start;flex-direction:column;gap:4px}
+}

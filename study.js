@@ -289,8 +289,11 @@ function dashboard(){
  }
  $('mastery').textContent=known+' maîtrisés · '+learning+' en apprentissage · '+(total-known-learning)+' jamais révisés'
  const last=catalog.find(f=>f.id===JSON.parse(readLocal('toeicLast')||'null'))||catalog[0]
- $('continue').href='?folder='+last.id+'&resume=1'
- $('continue').textContent='Continuer avec '+last.name
+ $('continue').hidden=!last
+ if(last){
+   $('continue').href='?folder='+last.id+'&resume=1'
+   $('continue').textContent='Continuer avec '+last.name
+ }
  for(const h of hard.sort((a,b)=>b.errors-a.errors).slice(0,20))$('hard').append(el('p',h.label+' · '+h.errors+' erreurs'))
  if(!hard.length)$('hard').textContent='Aucune erreur enregistrée.'
  function draw(){
@@ -334,7 +337,7 @@ function summarizeSession(){
    groups.set(g,group)
  }
  return {
-   start:session.start,at:session.pausedAt||Date.now(),folder:folder.name,
+   sourceIds:cross?sources.map(f=>f.id):[folder.id],start:session.start,at:session.pausedAt||Date.now(),folder:folder.name,
    total:session.ids.length,count:answers.length,
    hits:answers.filter(([,a])=>a.ok).length,errors,groups:[...groups.values()],
    exam,deadline:session.deadline,pausedMs:session.pausedMs||0
