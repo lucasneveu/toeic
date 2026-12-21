@@ -131,7 +131,7 @@ async function bootVocabulary(){
  for(const name of ['study','library','pictures','trash','transfer','sync','accounts','app']){
    await new Promise((resolve,reject)=>{
      const script=document.createElement('script')
-     script.src='./'+name+'.js?v=15'
+     script.src='./'+name+'.js?v=16'
      script.onload=resolve
      script.onerror=reject
      document.body.append(script)

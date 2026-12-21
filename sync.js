@@ -135,7 +135,7 @@ async function synchronize(manual=false){
      if(choice!=='APPAREIL'&&choice!=='DISTANT')throw Error('conflict')
      merged=choice==='APPAREIL'?here:remote
    }
-   if(!sameData(here,merged)&&!manual&&(!$('result').hidden||!$('pause').hidden||(folder&&$('editor').open))){
+   if(!sameData(here,merged)&&!manual&&(!$('result').hidden||!$('pause').hidden||(folder&&!$('editor').hidden&&$('editor').open))){
      syncUI('Données disponibles. Ferme le formulaire ou reviens à l’accueil puis synchronise.')
      return
    }

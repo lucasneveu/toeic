@@ -107,7 +107,8 @@ $('newFolder').onsubmit=e=>{
  if(storeLocal('toeicFolders',[...folders,{id,name}]))navigateSaved('?folder='+id)
 }
 $('folderName').textContent=folder?.name||''
-$('editor').open=!data.length
+const emptyFolder=!!folder&&!cross&&!data.some((_,i)=>active(i))
+$('editor').open=emptyFolder
 function refreshGroups(){
  $('group').replaceChildren(...names.map((n,i)=>new Option(n,i)))
  $('newWord').hidden=!names.length
@@ -170,7 +171,10 @@ function persist(changed){if(!$('save').checked)return;
  if(!folder)id='folders'
  if(id==='menu')tab('revision')
  if($(id).hidden)window.scrollTo(0,0);for(let x of ['menu','quiz','result','browse','pause'])$(x).hidden=x!==id}function tab(active){
- $('editor').hidden=cross||active!=='revision'
+ $('editor').hidden=cross||active!=='library'
+ if(folder&&window.history.state?.tab!==active){
+   window.history.replaceState({...window.history.state,tab:active},'')
+ }
  for(const b of document.querySelectorAll('nav button')){
  if(b.id===active)b.setAttribute('aria-current','page')
  else b.removeAttribute('aria-current')
@@ -224,7 +228,10 @@ function finish(){if(session.done)return;clearReport();show('result');let a=Obje
 $('home').onclick=$('reviewPause').onclick=openReport
 $('returnMenu').onclick=home
 $('continueSession').onclick=()=>$('resume').click()
-$('back').onclick=home;$('resume').onclick=()=>{resumeClock();render();autoSpeak()};home();function browse(stats){tab(stats?'stats':'library');show('browse');$('browseTitle').textContent=stats?'Progression par catégorie':'Liste du vocabulaire';$('search').hidden=stats;$('reset').hidden=!stats;function list(){let out=$('listing');out.replaceChildren();if(stats){names.forEach((n,g)=>{let ids=data.map((r,i)=>active(i)&&r[0]===g?i:-1).filter(i=>i>=0);let known=ids.filter(i=>history[i]?.streak>=3).length,learning=ids.filter(i=>history[i]?.tries>0&&!(history[i]?.streak>=3)).length;out.append(el('p',`${n} — ${known}/${ids.length} maîtrisés · ${learning} en apprentissage`));const tries=ids.reduce((n,i)=>n+(history[i]?.tries||0),0),hits=ids.reduce((n,i)=>n+(history[i]?.correct||0),0)
+$('back').onclick=home;$('resume').onclick=()=>{resumeClock();render();autoSpeak()}
+if(folder&&!cross&&(emptyFolder||window.history.state?.tab==='library'))browse(false)
+else home()
+function browse(stats){tab(stats?'stats':'library');show('browse');$('browseTitle').textContent=stats?'Progression par catégorie':'Liste du vocabulaire';$('search').hidden=stats;$('reset').hidden=!stats;function list(){let out=$('listing');out.replaceChildren();if(stats){names.forEach((n,g)=>{let ids=data.map((r,i)=>active(i)&&r[0]===g?i:-1).filter(i=>i>=0);let known=ids.filter(i=>history[i]?.streak>=3).length,learning=ids.filter(i=>history[i]?.tries>0&&!(history[i]?.streak>=3)).length;out.append(el('p',`${n} — ${known}/${ids.length} maîtrisés · ${learning} en apprentissage`));const tries=ids.reduce((n,i)=>n+(history[i]?.tries||0),0),hits=ids.reduce((n,i)=>n+(history[i]?.correct||0),0)
 out.append(el('small',tries?Math.round(hits*100/tries)+' % de réussite sur '+tries+' réponses':'Aucune réponse'))
 let bar=el('div','');bar.className='statbar';for(let [cls,num] of [['master',known],['learning',learning]]){let x=el('span','');x.className=cls;x.style.width=(100*num/(ids.length||1))+'%';bar.append(x)}out.append(bar)})}else{let t=el('table','');for(const [id,r] of data.entries()){
  if(!active(id)||![names[r[0]],...r].join(' ').toLowerCase().includes($('search').value.toLowerCase()))continue
