@@ -43,6 +43,7 @@ function toggleFavorite(i){
  count()
 }
 function libraryActions(tr,id){
+ if(data[id][4])tr.children[2].append(el('small',' [Image]'))
  const cell=el('td',''),fav=el('button',isFavorite(id)?'Retirer des favoris':'Favori')
  fav.onclick=()=>{toggleFavorite(id);fav.textContent=isFavorite(id)?'Retirer des favoris':'Favori'}
  cell.append(fav)
@@ -70,7 +71,8 @@ function invalidateSession(id){
  return true
 }
 function openWord(id){
- const [group,en,fr,alt]=data[id]
+ const [group,en,fr,alt,imageId]=data[id]
+ editPictureField.reset(imageId)
  $('move').replaceChildren(...names.map((n,i)=>new Option(n,i)))
  $('move').value=group
  $('enEdit').value=en
@@ -82,11 +84,11 @@ function openWord(id){
    if(!invalidateSession(id))return
    updateLibrary(m=>m.rows[id]=null)
  }
- $('updateWord').onsubmit=e=>{
+ $('updateWord').onsubmit=async e=>{
    e.preventDefault()
    const row=[Number($('move').value),$('enEdit').value.trim(),$('frEdit').value.trim(),$('altEdit').value.trim()]
-   if(!row[1]||!row[2]||duplicate(row[1],row[2],id))return alert('Paire vide ou déjà présente.')
-   if(!invalidateSession(id))return
+   if(!row[1]||(!row[2]&&!editPictureField.has())||duplicate(row[1],row[2],id))return alert('Paire vide ou déjà présente.')
+   if(!await editPictureField.attach(row)||!invalidateSession(id))return
    updateLibrary(m=>m.rows[id]=row)
  }
  $('modify').showModal()
@@ -202,6 +204,7 @@ function snapshot(){
  }catch{$('snapshotInfo').textContent='Copie indisponible. Exporte tes données.'}
 }
 function initializeLibrary(){
+ initializePictures()
  snapshot()
  window.addEventListener('pagehide',snapshot)
  const saved=JSON.parse(readLocal(snapshotKey)||'null')
@@ -274,7 +277,7 @@ function mergeMetadata(archive,changes){
          if(+i>=groups||typeof v!=='string'||!v.trim())throw Error()
        }else{
          if(+i>=count)throw Error()
-         if(v!==null&&(!Array.isArray(v)||v.length!==4||!Number.isInteger(v[0])||v[0]<0||v[0]>=groups||!v.slice(1).every(t=>typeof t==='string')||!v[1].trim()||!v[2].trim()))throw Error()
+         if(v!==null&&(!validCardShape(v)||!Number.isInteger(v[0])||v[0]<0||v[0]>=groups||!v.slice(1).every(t=>typeof t==='string')||!v[1].trim()||(!v[2].trim()&&!v[4])))throw Error()
        }
        if(i in dest[field]&&JSON.stringify(dest[field][i])!==JSON.stringify(v))throw Error('conflict')
        dest[field][i]=v
