@@ -53,7 +53,7 @@ function tick(){
  if(document.hidden){lastTick=0;return}
  if(expired())return
  const now=Date.now()
- const seconds=session.deadline?Math.ceil((session.deadline-now)/1000):Math.floor((now-session.start)/1000)
+ const seconds=session.deadline?Math.ceil((session.deadline-now)/1000):Math.floor((now-session.start-(session.pausedMs||0))/1000)
  $('clock').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
  if(lastTick&&!document.hidden&&now-lastTick<1500&&$('save').checked){
    activeTime+=now-lastTick
@@ -180,6 +180,7 @@ function renderPairs(){
  }
 }
 function initializeStudy(){
+ setupReports()
  $('challenge').onchange=updateRules
  updateRules()
  $('difficult').onclick=()=>rateCard(true,0,'hard')
@@ -311,4 +312,103 @@ function dashboard(){
  }
  $('period').onchange=draw
  draw()
+}
+
+function summarizeSession(){
+ const exam=session.config.challenge==='exam'
+ const answers=Object.entries(session.answers)
+ const errors=[],groups=new Map()
+ for(const [i,a] of answers){
+   const [g,en,fr]=data[session.ids[i]]
+   const group=groups.get(g)||{name:names[g],count:0,hits:0}
+   group.count++
+   if(a.ok)group.hits++
+   else if(!exam)errors.push([en,fr,a.value])
+   groups.set(g,group)
+ }
+ return {
+   start:session.start,at:session.pausedAt||Date.now(),folder:folder.name,
+   total:session.ids.length,count:answers.length,
+   hits:answers.filter(([,a])=>a.ok).length,errors,groups:[...groups.values()],
+   exam,deadline:session.deadline,pausedMs:session.pausedMs||0
+ }
+}
+function drawReport(out,report){
+ const {at,start,pausedMs,count,total,hits,groups,errors,exam,deadline}=report
+ const seconds=Math.max(0,Math.floor((at-start-pausedMs)/1000))
+ const progress=el('progress','')
+ progress.max=total
+ progress.value=count
+ progress.setAttribute('aria-label','Questions traitées')
+ out.replaceChildren(
+   el('p',report.folder+' · '+new Date(at).toLocaleString('fr-FR')),
+   el('strong',count+' / '+total+' questions traitées · '+(total-count)+' restantes'),
+   progress,el('p',Math.floor(seconds/60)+' min '+seconds%60+' s de séance'))
+ if(deadline)out.append(el('p','Le chronomètre continue pendant la pause. Fin prévue à '+new Date(deadline).toLocaleTimeString('fr-FR')+'.'))
+ if(!count){out.append(el('p','Aucune réponse enregistrée pour le moment.'));return}
+ if(exam){
+   out.append(el('p','La note et les corrections seront disponibles à la fin de l’examen.'))
+   return
+ }
+ out.append(el('h3',Math.round(100*hits/count)+' % de réussite'),
+   el('p',hits+' bonnes réponses · '+(count-hits)+' à revoir'))
+ for(const g of groups)out.append(el('p',g.name+' · '+g.hits+' / '+g.count))
+ if(errors.length){
+   const list=el('details','')
+   list.append(el('summary','Mots à revoir ('+errors.length+')'))
+   for(const [en,fr,value] of errors){
+     const line=el('p',en+' — '+fr)
+     if(value)line.append(el('br',''),el('small','Ta réponse · '+value))
+     list.append(line)
+   }
+   out.append(list)
+ }
+}
+function clearReport(){
+ if(!session)return
+ try{
+   if(JSON.parse(readLocal('toeicPause')||'null')?.start===session.start)localStorage.removeItem('toeicPause')
+ }catch{}
+}
+function resumeClock(){
+ if(session.pausedAt){
+   session.pausedMs=(session.pausedMs||0)+Math.max(0,Date.now()-session.pausedAt)
+   delete session.pausedAt
+ }
+ lastTick=0
+}
+function rememberPause(){
+ if(!session||session.done||!folder)return
+ session.pausedAt ||= Date.now()
+ const report=summarizeSession()
+ if($('save').checked){
+   persist()
+   try{localStorage.setItem('toeicPause',JSON.stringify(report))}catch{}
+ }
+ return report
+}
+function openReport(){
+ if(expired())return
+ if('speechSynthesis' in window)speechSynthesis.cancel()
+ const report=rememberPause()
+ show('pause')
+ drawReport($('report'),report)
+ if(cross||!$('save').checked)$('report').append(el('p','Pour reprendre cette séance, garde cette page ouverte.'))
+ $('continueSession').textContent=report.deadline?'Reprendre ou afficher le résultat':'Reprendre la séance'
+}
+function setupReports(){
+ if(!folder){
+   const report=JSON.parse(readLocal('toeicPause')||'null')
+   if(report){
+     $('lastPause').hidden=false
+     drawReport($('lastReport'),report)
+   }
+   return
+ }
+ const leave=()=>{if(!$('quiz').hidden&&!session?.pausedAt)rememberPause()}
+ window.addEventListener('pagehide',leave)
+ document.addEventListener('visibilitychange',()=>{
+   if(document.hidden)leave()
+   else if(!$('quiz').hidden&&session?.pausedAt)resumeClock()
+ })
 }

@@ -44,3 +44,10 @@ dialog::backdrop{background:#10183380}
  #chart span{margin:0;min-width:0}
  #chart{overflow:hidden}
 }
+#pause{max-width:680px;margin:32px auto}
+#pause .row{margin-top:24px}
+#report progress,#lastReport progress{margin:12px 0 0}
+#report p,#lastReport p{overflow-wrap:anywhere}
+#report h3,#lastReport h3{color:var(--accent)}
+#report details,#lastReport details{border-bottom:1px solid var(--line)}
+@media(max-width:480px){#pause .row button{width:100%}}
