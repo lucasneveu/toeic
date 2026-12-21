@@ -119,7 +119,45 @@ function renderStudy(){
  }
  tick()
 }
+// Only aggregates and folder identifiers stay on this device.
+function recentSessions(){
+ return JSON.parse(readLocal('@recentSessions')||'[]')
+}
+function logSession(done){
+ if(!$('save').checked)return
+ const answers=Object.values(session.answers)
+ if(!answers.length)return
+ const entry={
+   start:session.start,at:Date.now(),done,
+   decks:cross?sources.map(f=>f.id):[folder.id],
+   count:answers.length,hits:answers.filter(a=>a.ok).length
+ }
+ const previous=recentSessions().filter(e=>e.start!==entry.start)
+ storeLocal('@recentSessions',[entry,...previous].slice(0,30))
+}
+function renderRecent(){
+ const decks=new Map(catalog.map(f=>[f.id,f.name]))
+ const entries=recentSessions().filter(e=>e.decks.every(id=>decks.has(id)))
+ const out=$('sessionLog')
+ out.replaceChildren()
+ if(!entries.length)out.textContent='Les séances avec au moins une réponse apparaîtront ici.'
+ let index=0
+ function more(){
+   for(const e of entries.slice(index,index+5)){
+     const row=el('div','')
+     const title=e.decks.map(id=>decks.get(id)).join(' / ')
+     const date=new Date(e.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})
+     row.append(el('strong',title),el('span',e.hits+' / '+e.count+' réussies'),el('small',date+(e.done?' · Terminée':' · Interrompue')))
+     out.append(row)
+   }
+   index+=5
+   $('moreSessions').hidden=index>=entries.length
+ }
+ $('moreSessions').onclick=more
+ more()
+}
 function finishStudy(ok,n){
+ logSession(true)
  flushTime()
  const type=session.config.challenge
  const answered=Object.keys(session.answers).length
@@ -254,8 +292,24 @@ function undoActivity(event){
  if(--pair[0]<=0)delete record.words[event.word]
  storeLocal('toeicDay:'+event.day,record)
 }
+function prepareDailyRetry(){
+ const today=dayRecord(dayKey()).words
+ const missed=[]
+ data.forEach((row,id)=>{
+   const pair=today[wordKey(id)]
+   if(active(id)&&pair&&pair[0]>pair[1])missed.push(id)
+ })
+ $('todayRetry').hidden=!missed.length
+ $('todayRetry').onclick=()=>{
+   if(session&&!session.done&&!confirm('Remplacer ta séance en pause par la révision des erreurs du jour ?'))return
+   const groups=[...new Set(missed.map(id=>data[id][0]))]
+   start(mix(missed),{...studyConfig(),mode:'flash',challenge:'standard',groups})
+ }
+}
 function dashboard(){
- $('dashboard').hidden=false
+ $('dashboard').hidden=!!folder
+ $('hard').replaceChildren()
+ renderRecent()
  const days=Array.from({length:365},(_,i)=>{
    const date=dayKey(-i),record=dayRecord(date)
    return {date,n:Object.keys(record.words).length,ms:record.ms}
@@ -391,6 +445,7 @@ function rememberPause(){
  if(!session||session.done||!folder)return
  session.pausedAt ||= Date.now()
  const report=summarizeSession()
+ logSession(false)
  if($('save').checked){
    persist()
    try{vault.setItem('toeicPause',JSON.stringify(report))}catch{}

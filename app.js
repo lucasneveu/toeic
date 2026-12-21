@@ -89,7 +89,7 @@ function updateSelection(){
 }
 $('combine').onchange=updateSelection
 updateSelection()
-$('multi').open=matchMedia('(min-width:781px)').matches
+
 function uniqueName(form,existing){
  const name=form.querySelector('input').value.trim()
  if(!name || existing.some(n=>n.toLowerCase()===name.toLowerCase())){
@@ -108,7 +108,7 @@ $('newFolder').onsubmit=e=>{
 }
 $('folderName').textContent=folder?.name||''
 const emptyFolder=!!folder&&!cross&&!data.some((_,i)=>active(i))
-$('editor').open=emptyFolder
+
 function refreshGroups(){
  $('group').replaceChildren(...names.map((n,i)=>new Option(n,i)))
  $('newWord').hidden=!names.length
@@ -128,8 +128,8 @@ $('newCategory').onsubmit=e=>{
  renderParts([...checked,names.length-1])
  saveSettings()
  e.target.reset()
- $('notice').textContent='Catégorie créée · '+name
- $('english').focus()
+ refreshTopics();$('notice').textContent='Catégorie créée · '+name
+ $('editor').dispatchEvent(new Event('categorycreated'))
  refreshView()
 }
 function refreshView(){
@@ -148,7 +148,7 @@ $('newWord').onsubmit=async e=>{
  data.push(row)
  renderParts([...selected(),g])
  saveSettings()
- $('notice').textContent=en+' · '+fr+' ajouté dans '+names[g]
+ $('search').value='';$('topic').value=g;$('notice').textContent=en+' · '+fr+' ajouté dans '+names[g]
  $('english').value=$('french').value='';newPicture.reset()
  $('english').focus()
  refreshView()
@@ -167,11 +167,21 @@ function persist(changed){if(!$('save').checked)return;
  flushTime()
  }
  $('folders').hidden=!!folder
+ $('destinations').hidden=!!folder&&!['menu','browse'].includes(id)
  $('workspace').hidden=!folder||!['menu','browse'].includes(id)
  if(!folder)id='folders'
  if(id==='menu')tab('revision')
  if($(id).hidden)window.scrollTo(0,0);for(let x of ['menu','quiz','result','browse','pause'])$(x).hidden=x!==id}function tab(active){
  $('editor').hidden=cross||active!=='library'
+ $('filters').hidden=active!=='library'
+ $('activity').hidden=active!=='stats'
+ if(active==='stats'){
+   dashboard()
+   prepareDailyRetry()
+ }
+ if($('editTools'))$('editTools').hidden=$('editor').hidden
+ if($('mixDecks'))$('mixDecks').hidden=active!=='revision'
+ window.scrollTo(0,0)
  if(folder&&window.history.state?.tab!==active){
    window.history.replaceState({...window.history.state,tab:active},'')
  }
@@ -229,13 +239,15 @@ $('home').onclick=$('reviewPause').onclick=openReport
 $('returnMenu').onclick=home
 $('continueSession').onclick=()=>$('resume').click()
 $('back').onclick=home;$('resume').onclick=()=>{resumeClock();render();autoSpeak()}
-if(folder&&!cross&&(emptyFolder||window.history.state?.tab==='library'))browse(false)
+const initialTab=window.history.state?.tab||params.get('tab')
+if(folder&&initialTab==='stats')browse(true)
+else if(folder&&(emptyFolder||initialTab==='library'))browse(false)
 else home()
 function browse(stats){tab(stats?'stats':'library');show('browse');$('browseTitle').textContent=stats?'Progression par catégorie':'Liste du vocabulaire';$('search').hidden=stats;$('reset').hidden=!stats;function list(){let out=$('listing');out.replaceChildren();if(stats){names.forEach((n,g)=>{let ids=data.map((r,i)=>active(i)&&r[0]===g?i:-1).filter(i=>i>=0);let known=ids.filter(i=>history[i]?.streak>=3).length,learning=ids.filter(i=>history[i]?.tries>0&&!(history[i]?.streak>=3)).length;out.append(el('p',`${n} — ${known}/${ids.length} maîtrisés · ${learning} en apprentissage`));const tries=ids.reduce((n,i)=>n+(history[i]?.tries||0),0),hits=ids.reduce((n,i)=>n+(history[i]?.correct||0),0)
 out.append(el('small',tries?Math.round(hits*100/tries)+' % de réussite sur '+tries+' réponses':'Aucune réponse'))
 let bar=el('div','');bar.className='statbar';for(let [cls,num] of [['master',known],['learning',learning]]){let x=el('span','');x.className=cls;x.style.width=(100*num/(ids.length||1))+'%';bar.append(x)}out.append(bar)})}else{let t=el('table','');for(const [id,r] of data.entries()){
- if(!active(id)||![names[r[0]],...r].join(' ').toLowerCase().includes($('search').value.toLowerCase()))continue
- let tr=el('tr','');for(let s of [names[r[0]],r[1],r[2],r[3]?'Autre signification : '+r[3]:''])tr.append(el('td',s));libraryActions(tr,id);t.append(tr)}out.append(t)}}$('search').oninput=list;list()}$('library').onclick=()=>browse(false);$('stats').onclick=()=>browse(true);$('revision').onclick=home;$('reset').onclick=()=>{if(confirm('Réinitialiser les statistiques de ce répertoire ?')){history={};persist();browse(true)}};setInterval(tick,500);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('focused'))$('focusMode').click();if($('quiz').inert||$('quiz').hidden||['INPUT','BUTTON','SELECT'].includes(document.activeElement.tagName))return;if(session.config.mode==='flash' && ['ArrowLeft','ArrowRight'].includes(e.key) && !session.answers[session.index]){
+ if(!active(id)||($('topic').value!==''&&+$('topic').value!==r[0])||![names[r[0]],...r].join(' ').toLowerCase().includes($('search').value.toLowerCase()))continue
+ let tr=el('tr','');for(let s of [names[r[0]],r[1],r[2],r[3]?'Autre signification : '+r[3]:''])tr.append(el('td',s));libraryActions(tr,id);t.append(tr)}out.append(t)}}$('topic').onchange=$('search').oninput=list;list()}$('library').onclick=()=>browse(false);$('stats').onclick=()=>browse(true);$('revision').onclick=home;$('reset').onclick=()=>{if(confirm('Réinitialiser les statistiques de ce répertoire ?')){history={};persist();browse(true)}};setInterval(tick,500);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('focused'))$('focusMode').click();if($('quiz').inert||$('quiz').hidden||['INPUT','BUTTON','SELECT'].includes(document.activeElement.tagName))return;if(session.config.mode==='flash' && ['ArrowLeft','ArrowRight'].includes(e.key) && !session.answers[session.index]){
  e.preventDefault()
  if(!e.repeat)rateCard(e.key==='ArrowRight')
  return
@@ -374,3 +386,129 @@ let drag=null,suppress=false;const card=$('card');card.addEventListener('pointer
 initializeStudy()
 initializeBin()
 initializeSync()
+
+function refreshTopics(){
+ $('topic').replaceChildren(new Option('Toutes les catégories',''),...names.map((n,i)=>new Option(n,i)))
+}
+
+function setupNavigation(){
+ const paths={
+  landing:'M3 10 12 3l9 7v11h-7v-7h-4v7H3Z',
+  revision:'M3 16V4h15 M7 8h14v12H7Z M11 14h6',
+  library:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  stats:'M4 20v-6m8 6V4m8 16V9'
+ }
+ for(const [id,path] of Object.entries(paths)){
+   $(id).insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg>')
+ }
+ $('landing').onclick=()=>folder?navigateSaved('?'):window.scrollTo(0,0)
+ const choice=$('deckChoice')
+ choice.replaceChildren(...(cross?[folder,...catalog]:catalog).map(f=>new Option(f.name,f.id)))
+ choice.value=folder?.id||''
+ choice.onchange=()=>navigateSaved('?folder='+encodeURIComponent(choice.value)+'&tab='+window.history.state.tab)
+ if(!folder){
+   tab('landing')
+   for(const id of ['revision','library','stats']){
+     $(id).onclick=()=>{
+       if(!catalog.length)return $('newFolder').querySelector('input').focus()
+       const url=new URL($('continue').href)
+       url.searchParams.delete('resume')
+       url.searchParams.set('tab',id)
+       navigateSaved(url.search)
+     }
+   }
+ }else{
+   $('browse').prepend($('activity'))
+   refreshTopics()
+ }
+ function action(label,fn){
+   const b=el('button',label)
+   b.type='button'
+   b.onclick=fn
+   return b
+ }
+ function sheet(node,title,host=node.parentElement){
+   const dialog=document.createElement('dialog')
+   dialog.className='sheet'
+   dialog.setAttribute('aria-label',title)
+   const top=el('div','')
+   top.className='row'
+   top.append(el('h2',title),action('Fermer',()=>dialog.close()))
+   host.append(dialog)
+   dialog.append(top,node)
+   if(node.tagName==='DETAILS'){
+     node.querySelector('summary').hidden=true
+     dialog.onclose=()=>node.open=false
+   }
+   return ()=>{
+     if(node.tagName==='DETAILS')node.open=true
+     dialog.showModal()
+     dialog.scrollTop=0
+   }
+ }
+ const mix=sheet($('multi'),'Révision croisée',document.querySelector('main'))
+ const available=$('sources').querySelectorAll('input:enabled').length>=2
+ const mixButton=action('Combiner des répertoires',mix)
+ mixButton.id='mixDecks'
+ mixButton.hidden=$('menu').hidden
+ if(!available)mixButton.style.display='none'
+ mixButton.title=available?'':'Ajoute des mots dans deux répertoires pour les combiner.'
+ choice.after(mixButton)
+ const share=action('Partager ou importer',sheet($('exchange'),'Partager ou importer'))
+ $('folderList').after(share)
+ if(available)share.after(action('Révision croisée',mix))
+ const options=action('Options et prononciation',sheet($('moreOptions'),'Options et prononciation'))
+ $('start').parentElement.before(options)
+ const editor=$('editor')
+ const edit=sheet(editor,'Lexique')
+ const tools=el('div','')
+ tools.id='editTools'
+ tools.hidden=editor.hidden
+ $('filters').before(tools)
+ const bulk=$('manage').querySelector('details')
+ bulk.open=true
+ bulk.querySelector('summary').hidden=true
+ const groupLabel=$('group').parentElement
+ function editorPage(page){
+   const importing=page==='Importer'
+   const category=page==='Catégorie'
+   $('newCategory').hidden=!category
+   $('newWord').hidden=category||!names.length
+   for(const child of $('newWord').children)child.hidden=importing&&child!==groupLabel
+   $('manage').hidden=page==='Mot'
+   bulk.hidden=!importing
+   $('renameFolder').hidden=$('renameGroup').hidden=!category
+   if(category)$('newCategory').after(groupLabel)
+   else $('newWord').prepend(groupLabel)
+   editor.parentElement.querySelector('h2').textContent=page==='Mot'?'Ajouter un mot':category?'Gérer les catégories':page
+   if(!editor.parentElement.open)$('notice').textContent=''
+   if($('topic').value)$('group').value=$('topic').value
+   if(!editor.parentElement.open)edit()
+ }
+ editor.addEventListener('categorycreated',()=>{
+   $('topic').value=$('group').value
+   editorPage('Mot')
+   $('english').focus()
+ })
+ for(const label of ['Mot','Catégorie','Importer']){
+   const b=action(label==='Mot'?'Ajouter un mot':label==='Catégorie'?'Catégories':label,()=>editorPage(!names.length?'Catégorie':label))
+   if(label==='Mot')b.className='primary'
+   tools.append(b)
+ }
+ if(emptyFolder&&!editor.hidden)editorPage(names.length?'Mot':'Catégorie')
+ const panel=$('settingsPanel')
+ const pages=[...panel.querySelectorAll(':scope > details')]
+ const back=action('Retour',()=>{
+   for(const page of pages)page.open=false
+   panel.scrollTop=0
+ })
+ back.id='settingsBack'
+ $('settingsTitle').before(back)
+ for(const page of pages)page.addEventListener('toggle',()=>{
+   if(!page.open)return
+   for(const other of pages)if(other!==page)other.open=false
+   panel.scrollTop=0
+ })
+ panel.addEventListener('close',()=>back.click())
+}
+setupNavigation()

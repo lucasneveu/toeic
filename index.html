@@ -34,8 +34,7 @@ select,#search{display:block;width:100%;margin-top:5px;min-height:44px}
 details{border-top:1px solid var(--line);margin-top:16px}
 summary{cursor:pointer;list-style:none;padding:14px 0;font-weight:600;font-size:0.9375rem}
 summary::-webkit-details-marker{display:none}
-summary:after{content:'+';float:right}
-details[open] summary:after{content:'−'}
+summary:after{float:right}
 .actions{display:grid;gap:8px;margin-top:12px}
 #start{min-height:50px;font-size:1.0625rem}
 #quiz,#result,#browse{max-width:720px;margin:22px auto}
@@ -156,12 +155,18 @@ main input,main select,main button{max-width:100%}
  #quiz .row button{flex:auto}
  #card{min-height:clamp(190px,36svh,360px)}
 }
-</style><link rel="stylesheet" href="study.css?v=16"></head><main><header><h1>TOEIC <span>Vocabulaire</span></h1><button type="button" id="openSettings" aria-label="Ouvrir les paramètres" aria-haspopup="dialog" aria-controls="settingsPanel" aria-expanded="false">
+</style><link rel="stylesheet" href="study.css?v=18"></head><main><header><h1>TOEIC <span>Vocabulaire</span></h1>
+<button type="button" id="profileButton" aria-haspopup="dialog" aria-controls="settingsPanel">Mon compte</button>
+<button type="button" id="openSettings" aria-label="Ouvrir les paramètres" aria-haspopup="dialog" aria-controls="settingsPanel" aria-expanded="false">
 <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
 </button></header>
+<nav id="destinations" aria-label="Navigation principale">
+<button id="landing">Accueil</button><button id="revision">Réviser</button>
+<button id="library">Lexique</button><button id="stats">Progrès</button>
+</nav>
 <dialog id="settingsPanel" aria-labelledby="settingsTitle">
 <div class="row"><h2 id="settingsTitle">Paramètres</h2><button type="button" id="closeSettings" aria-label="Fermer les paramètres" autofocus>×</button></div>
-<details open><summary>Affichage et sauvegarde locale</summary>
+<details><summary>Affichage et sauvegarde locale</summary>
 <label>Thème <select id="appearance"><option value="auto">Automatique</option><option value="dark">Sombre</option><option value="light">Clair</option></select></label>
 <label>Taille du texte de l’interface <select id="textSize"><option value="100">Normale</option><option value="112.5">Grande</option><option value="125">Très grande</option></select></label>
 <label>Taille des mots sur les cartes <select id="scale"><option value="0.85">Petite</option><option value="1">Normale</option><option value="1.25">Grande</option><option value="1.5">Très grande</option></select></label>
@@ -252,14 +257,15 @@ main input,main select,main button{max-width:100%}
 })()
 </script>
 <section id="dashboard" hidden>
-<button id="profileButton">Mon compte</button>
 <div class="row"><h2>Activité du jour</h2><label>Objectif <select id="goal"><option>10</option><option>20</option><option>30</option></select> mots</label></div>
-<details id="lastPause" hidden><summary>Dernière séance interrompue</summary><div id="lastReport"></div></details><div id="daily"></div><progress id="goalBar" aria-label="Objectif quotidien"></progress>
+<details id="lastPause" hidden><summary>Consulter le bilan de la dernière séance interrompue</summary><div id="lastReport"></div></details><div id="daily"></div><progress id="goalBar" aria-label="Objectif quotidien"></progress>
 <div class="row"><p id="mastery"></p><a id="continue">Continuer ma révision</a></div>
-<details><summary>Historique et mots difficiles</summary>
+<div id="activity" hidden><button class="primary" id="todayRetry" hidden>Revoir les erreurs du jour de cette sélection</button><h2>Activité de tous les répertoires</h2>
 <label>Période <select id="period"><option value="7">7 jours</option><option value="30">30 jours</option><option value="365">1 an</option></select></label>
 <p id="totals"></p><h3>Mots révisés par jour</h3><div id="chart"></div><div class="row muted" id="axis"></div><h3>Calendrier de révision</h3><div id="calendar"></div><output id="dayInfo"></output>
-<h3>Les 20 mots les plus souvent manqués</h3><div id="hard"></div></details>
+<h3>Séances récentes sur cet appareil</h3>
+<div id="sessionLog"></div><button id="moreSessions">Afficher la suite</button>
+<h3>Les 20 mots les plus souvent manqués</h3><div id="hard"></div></div>
 </section>
 <section id="folders" hidden>
 <div class="directory">
@@ -282,7 +288,6 @@ main input,main select,main button{max-width:100%}
 <form id="newFolder"><label>Nouveau répertoire<input required maxlength="70" placeholder="Nom du répertoire"></label><button class="primary">Créer</button></form>
 <p class="muted">Tes mots et ta progression sont enregistrés sur cet appareil. La synchronisation est facultative.</p>
 </div>
-<aside>
 <details id="multi">
 <summary>Réviser plusieurs répertoires</summary>
 <p id="combineHelp" class="muted" aria-live="polite"></p>
@@ -291,11 +296,10 @@ main input,main select,main button{max-width:100%}
 <button class="primary" disabled>Préparer le test</button>
 </form>
 </details>
-</aside>
 </section>
 <div id="workspace" hidden>
-<div class="row"><a href="?">Mes répertoires</a><strong id="folderName"></strong></div>
-<nav><button id="revision">Révision</button><button id="library">Lexique</button><button id="stats">Progression</button></nav>
+<strong hidden id="folderName"></strong>
+<select id="deckChoice" aria-label="Répertoire actif"></select>
 <details id="editor">
 <summary>Gérer les catégories et les mots</summary>
 <form id="newCategory"><label>Nouvelle catégorie<input required maxlength="70" placeholder="Nom de la catégorie"></label><button>Créer la catégorie</button></form>
@@ -327,14 +331,14 @@ main input,main select,main button{max-width:100%}
 <option value="reverse">Alternance des langues</option></select></label>
 <small id="rules"></small>
 <label id="levelsLabel"><input id="levels" type="checkbox"> Quatre niveaux de mémorisation</label>
-<label>Sens <select id="dir"><option value="fr">Français vers anglais</option><option value="en">Anglais vers français</option><option value="mix">Mixte</option></select></label><label>Révision <select id="filter"><option value="all">Tous les mots</option><option value="images">Avec image</option><option value="fav">Favoris</option><option value="weak">Non maîtrisés</option><option value="due">À revoir aujourd’hui</option></select></label><label>Nombre <select id="limit"><option value="all">Tous</option><option>10</option><option>20</option><option>50</option></select></label><label><input type="checkbox" id="shuffle" checked> Mélanger</label></div><details><summary>Options et prononciation</summary><div class="grid"><label><input type="checkbox" id="priority"> Priorité aux mots difficiles</label><label><input type="checkbox" id="articles" checked> Articles facultatifs</label><label><input type="checkbox" id="accents" checked> Ignorer les accents</label><label><input type="checkbox" id="save" checked> Sauvegarde locale</label><label>Accent <select id="accent"><option value="en-US">Américain</option><option value="en-GB">Britannique</option></select></label><label>Vitesse <select id="rate"><option value="0.7">Lente</option><option value="0.85">Modérée</option><option value="1" selected>Normale</option></select></label><label><input type="checkbox" id="auto"> Prononciation automatique</label><label><input type="checkbox" id="vibrate" checked> Vibrations (si disponibles)</label></div></details><div class="actions"><button class="primary" id="start">Commencer</button><button id="resume" hidden>Reprendre la session</button><button id="reviewPause" hidden>Voir le bilan intermédiaire</button></div></div></div></section><section id="quiz" hidden><div class="row"><button id="home">Quitter</button><span id="status"></span><span id="clock"></span></div><div class="row" id="tools"><button id="favorite"></button><button id="focusMode">Concentration</button></div>
+<label>Sens <select id="dir"><option value="fr">Français vers anglais</option><option value="en">Anglais vers français</option><option value="mix">Mixte</option></select></label><label>Révision <select id="filter"><option value="all">Tous les mots</option><option value="images">Avec image</option><option value="fav">Favoris</option><option value="weak">Non maîtrisés</option><option value="due">À revoir aujourd’hui</option></select></label><label>Nombre <select id="limit"><option value="all">Tous</option><option>10</option><option>20</option><option>50</option></select></label><label><input type="checkbox" id="shuffle" checked> Mélanger</label></div><details id="moreOptions"><summary>Options et prononciation</summary><div class="grid"><label><input type="checkbox" id="priority"> Priorité aux mots difficiles</label><label><input type="checkbox" id="articles" checked> Articles facultatifs</label><label><input type="checkbox" id="accents" checked> Ignorer les accents</label><label><input type="checkbox" id="save" checked> Sauvegarde locale</label><label>Accent <select id="accent"><option value="en-US">Américain</option><option value="en-GB">Britannique</option></select></label><label>Vitesse <select id="rate"><option value="0.7">Lente</option><option value="0.85">Modérée</option><option value="1" selected>Normale</option></select></label><label><input type="checkbox" id="auto"> Prononciation automatique</label><label><input type="checkbox" id="vibrate" checked> Vibrations (si disponibles)</label></div></details><div class="actions"><button class="primary" id="start">Commencer</button><button id="resume" hidden>Reprendre la session</button><button id="reviewPause" hidden>Voir le bilan intermédiaire</button></div></div></div></section><section id="quiz" hidden><div class="row"><button id="home">Quitter</button><span id="status"></span><span id="clock"></span></div><div class="row" id="tools"><button id="favorite"></button><button id="focusMode">Concentration</button></div>
 <div id="pairs" hidden></div><progress id="progress"></progress><div class="row" id="scores"><strong id="missed"></strong><span id="category"></span><strong id="known"></strong></div><div class="card" id="card" tabindex="0" aria-live="polite"><small id="lang"></small><div class="word" id="word"></div><img id="cardPicture" hidden alt="Illustration de la carte" draggable="false"><div id="note"></div><small id="hint"></small></div><div class="row"><button id="audio">Écouter EN</button><button id="audioFr">Écouter FR</button><button id="flip">Retourner</button></div><small id="audioStatus" role="status"></small><form id="form" hidden><input id="answer" autocomplete="off" placeholder="Ta traduction"><button class="primary">Vérifier</button></form><div class="choices" id="choices"></div><div id="feedback" aria-live="polite"></div><div class="row" id="rating"><button id="wrong">À revoir</button><button id="difficult">Difficile</button><button class="primary" id="right">Je connais</button><button id="easy">Facile</button></div><div class="row"><button id="prev">Précédent</button><button id="edit" hidden>Modifier</button><button id="skip">Passer</button><button class="primary" id="next">Suivant</button></div></section><section id="pause" hidden>
 <h2>Bilan intermédiaire</h2>
 <div id="report"></div>
 <div class="row"><button id="continueSession" class="primary">Reprendre la séance</button><button id="returnMenu">Retour au menu</button></div>
 </section>
-<section id="result" hidden><h2>Session terminée</h2><div id="summary"></div><div class="row"><button class="primary" id="retry">Revoir les erreurs</button><button id="reviewSession">Corriger la session</button><button id="again">Recommencer</button><button id="back">Menu</button></div><div id="errors"></div></section><section id="browse" hidden><div class="row"><h2 id="browseTitle"></h2></div><input id="search" placeholder="Rechercher un mot"><div id="listing"></div><button id="reset" hidden>Réinitialiser les statistiques</button></section><dialog id="modify"><form id="updateWord"><h2>Modifier le mot</h2><label>Catégorie<select id="move"></select></label><label>Anglais ou texte<input required id="enEdit" maxlength="250"></label><label>Français<input required id="frEdit" maxlength="250"></label><label>Autre sens<input id="altEdit" maxlength="250"></label><div class="pictureField"><label>Image de la carte<input id="editPicture" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"></label>
+<section id="result" hidden><h2>Session terminée</h2><div id="summary"></div><div class="row"><button class="primary" id="retry">Revoir les erreurs</button><button id="reviewSession">Corriger la session</button><button id="again">Recommencer</button><button id="back">Menu</button></div><div id="errors"></div></section><section id="browse" hidden><div class="row"><h2 id="browseTitle"></h2></div><div class="row" id="filters"><input id="search" placeholder="Rechercher un mot" aria-label="Rechercher un mot"><select id="topic" aria-label="Filtrer par catégorie"></select></div><div id="listing"></div><button id="reset" hidden>Réinitialiser les statistiques</button></section><dialog id="modify"><form id="updateWord"><h2>Modifier le mot</h2><label>Catégorie<select id="move"></select></label><label>Anglais ou texte<input required id="enEdit" maxlength="250"></label><label>Français<input required id="frEdit" maxlength="250"></label><label>Autre sens<input id="altEdit" maxlength="250"></label><div class="pictureField"><label>Image de la carte<input id="editPicture" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"></label>
 <img id="editPreview" alt="Aperçu" hidden><button id="removePicture" type="button" hidden>Retirer l’image</button></div>
 <div class="row"><button type="button" id="removeWord">Supprimer</button><button type="button" id="cancelEdit">Annuler</button><button class="primary">Enregistrer</button></div></form></dialog>
 <div id="storageWarning" role="alert" hidden></div></main>
-<script src="firebase-config.js?v=16"></script><script src="storage.js?v=16"></script><script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(console.error)); }</script></html>
+<script src="firebase-config.js?v=18"></script><script src="storage.js?v=18"></script><script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(console.error)); }</script></html>

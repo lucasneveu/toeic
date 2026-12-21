@@ -130,7 +130,19 @@ html:has(#settingsPanel[open]){overflow:hidden}
 #settingsPanel #quotaAlert{color:var(--ink);font-weight:600;background:var(--wash);padding:10px}
 #syncActions small{margin-bottom:8px;line-height:1.55}
 
-#profileButton{display:block;margin:0 0 14px auto;color:var(--accent);overflow-wrap:anywhere}
+header{flex-wrap:nowrap;justify-content:flex-start;gap:12px}
+header h1,#openSettings{flex:none}
+#profileButton{
+ margin-inline-start:auto;min-width:0;max-width:100%;
+ padding:8px 6px;border:0;background:transparent;color:var(--accent);
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500
+}
+#profileButton:hover{background:var(--wash)}
+@media(max-width:540px){
+ header{gap:6px;padding-bottom:12px}
+ header h1 span{display:none}
+ #profileButton{font-size:.875rem}
+}
 #settingsPanel #syncMenu,#settingsPanel #adminMenu{scroll-margin-top:86px}
 #settingsPanel #loginFields,#settingsPanel #syncLogin,#settingsPanel #adminMenu[open]{display:grid;gap:10px}
 #settingsPanel #signupSection{padding:0}
@@ -140,3 +152,101 @@ html:has(#settingsPanel[open]){overflow:hidden}
 #exchange select{width:100%;display:block}
 #exchange label{padding:6px 0}
 #settingsPanel #syncMenu [hidden]{display:none!important}
+
+/* Navigation commune aux deux formats */
+:root{--dock:calc(68px + env(safe-area-inset-bottom))}
+#destinations{position:fixed;z-index:5;background:var(--bg);border:0;gap:6px}
+#destinations button{display:flex;align-items:center;gap:12px;border-radius:10px;padding:12px;box-shadow:none}
+#destinations svg{width:23px;height:23px;flex:none}
+#destinations [aria-current]{background:var(--wash);color:var(--accent)}
+#folders{display:block;margin-top:24px}
+#settingsBack,summary::after{display:none}
+#folders .directory>button{margin:12px 8px 0 0}
+#folders #newFolder{max-width:640px}
+#continue{display:block;padding:13px 18px;background:var(--accent);color:var(--bg);border-radius:10px;font-weight:650;text-align:center;overflow-wrap:anywhere}
+#dashboard{border-radius:0}
+#workspace{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#deckChoice{width:auto;max-width:100%;font-size:1.15rem;font-weight:650;flex:1}
+#filters{margin:16px 0}
+#filters>*{min-width:0;width:auto;flex:1 1 190px}
+#editTools{display:flex;gap:8px;flex-wrap:wrap}
+#activity{padding-bottom:22px;border-bottom:1px solid var(--line);margin:24px 0}
+#activity select{width:auto}
+#activity #todayRetry{margin-bottom:20px}
+#activity h2{margin-bottom:12px}
+#sessionLog>div{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+#sessionLog small{grid-column:1/-1}
+#moreSessions{margin-top:12px}
+#browse{margin-top:18px}
+#listing tr.reveal td:last-child{border-radius:8px}
+#lastPause summary,#signupSection summary{color:var(--accent)}
+#settingsPanel #signupSection summary{color:var(--accent)}
+#editor #newCategory+label{display:block;margin:12px 0}
+#editor #newCategory+label select{margin-top:6px}
+#moreOptions .grid{padding:10px 0}
+#moreOptions label{min-height:44px}
+.sheet #editor #newWord{margin:12px 0}
+#activity,#listing,#lastReport{overflow-wrap:anywhere}
+#listing tr:has(.editEntry){cursor:pointer;touch-action:pan-y}
+#listing tr:hover{background:var(--wash)}
+#listing .removeEntry{color:var(--ink)}
+#listing tr:not(.reveal) .removeEntry{display:none}
+#listing .reveal td:last-child{background:var(--wash)}
+#settingsPanel:has(>details[open])>details:not([open]){display:none}
+#settingsPanel:has(>details[open]) #settingsBack{display:block}
+#settingsPanel>details[open]>summary{color:var(--accent);font-size:1.1rem;pointer-events:none}
+#settingsPanel summary:hover,#lastPause summary:hover{color:var(--accent)}
+#settingsPanel>details:not([open])>summary:after{display:block;content:'';width:8px;height:8px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:6px}
+.sheet,#modify{width:min(600px,94vw);max-width:100%;max-height:88dvh;overscroll-behavior:contain;border-radius:18px;padding:0 20px 24px}
+.sheet>.row{position:sticky;top:0;background:var(--panel);padding:12px 0;z-index:1}
+.sheet h2{margin:0}
+.sheet details,#workspace .sheet details{border:none;margin:0}
+.sheet input,.sheet select,.sheet textarea,.sheet button{max-width:100%}
+.sheet #group{display:block;margin-top:6px}
+.sheet #combine{display:grid;gap:16px}
+.sheet #sources input{width:20px}
+.sheet #sources label{border-bottom:1px solid var(--line)}
+.sheet #manage{display:grid;grid-template-columns:minmax(0,1fr)}
+.sheet #manage details>*{margin-bottom:12px}
+.sheet #manage input{height:auto}
+.sheet #moreOptions .grid{grid-template-columns:1fr}
+html:has(dialog[open]){overflow:hidden}
+@media(min-width:1000px){
+ main:has(#destinations:not([hidden])){max-width:1260px;padding-left:240px;padding-right:36px}
+ #destinations{left:max(20px,calc(50% - 606px));top:32px;width:186px;flex-direction:column;align-items:stretch}
+ #destinations button{font-size:1rem}
+ #folders .directory{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center}
+ #folderList,#folders #newFolder,#folders .directory>p{grid-column:1/-1}
+ #folders .directory>button:not(#installEcl){grid-row:1;margin:0 0 0 8px}
+ #folders h2{grid-row:1;grid-column:1}
+}
+@media(max-width:999px){
+ main:has(#destinations:not([hidden])){padding-bottom:calc(var(--dock) + 22px)}
+ #destinations{inset:auto 0 0;height:var(--dock);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+ #destinations button{flex-direction:column;justify-content:center;gap:4px;padding:4px 0;font-size:clamp(11px,3vw,.85rem)}
+ #destinations [aria-current]{background:none;font-weight:750}
+ #destinations [aria-current] svg{stroke-width:2.5}
+ main:has(#menu:not([hidden])){padding-bottom:calc(var(--dock) + 88px)}
+ #start{position:fixed;bottom:var(--dock);left:0;width:100%;z-index:4;border-radius:0}
+ html{scroll-padding-bottom:calc(var(--dock) + 66px)}
+ #continue{width:100%;margin:12px 0}
+ #workspace{margin-top:16px}
+ #mixDecks{font-size:.875rem}
+ #settingsPanel .row{gap:4px}
+}
+@media(max-width:640px){
+ main{padding-inline:16px}
+ .sheet,#modify{margin:auto 0 0;width:100%;border-radius:20px 20px 0 0;padding:0 16px max(24px,env(safe-area-inset-bottom))}
+ input:not([type=checkbox]),select,textarea{font-size:16px}
+ #editTools{gap:5px}
+ #editTools button{font-size:.85rem;padding:8px;flex:auto}
+ #listing td:first-child{color:var(--muted)}
+ #listing td:nth-child(2){font-weight:650}
+ #listing td:last-child{text-align:right}
+ #listing td:last-child button{min-height:44px}
+ #listing td:empty{display:none}
+ #filters{gap:8px}
+ #deckChoice{flex-basis:100%}
+ #mixDecks{width:100%}
+ #settingsPanel h2{font-size:1.05rem}
+}

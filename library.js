@@ -50,7 +50,28 @@ function libraryActions(tr,id){
  if(!cross){
    const edit=el('button','Modifier')
    edit.onclick=()=>openWord(id)
-   cell.append(edit)
+   edit.className='editEntry'
+   const remove=el('button','Supprimer')
+   remove.className='removeEntry'
+   remove.onclick=()=>removeEntry(id)
+   cell.append(edit,remove)
+   let touch,swiped=false
+   tr.addEventListener('touchstart',event=>{
+     touch=event.touches[0]
+     swiped=false
+   },{passive:true})
+   tr.addEventListener('touchend',event=>{
+     if(!touch)return
+     const end=event.changedTouches[0],dx=end.clientX-touch.clientX
+     if(Math.abs(dx)<55||Math.abs(dx)<2*Math.abs(end.clientY-touch.clientY))return
+     swiped=true
+     if(dx>0&&!tr.classList.contains('reveal'))fav.click()
+     tr.classList.toggle('reveal',dx<0)
+     setTimeout(()=>swiped=false,400)
+   })
+   tr.onclick=event=>{
+     if(!swiped&&!event.target.closest('button')&&!window.getSelection().toString())openWord(id)
+   }
  }
  tr.append(cell)
 }
@@ -70,6 +91,9 @@ function invalidateSession(id){
  vault.removeItem(key('toeicSession'))
  return true
 }
+function removeEntry(id){
+ if(confirm('Mettre « '+data[id][1]+' » à la corbeille pour 30 jours ?')&&invalidateSession(id))trashWord(id)
+}
 function openWord(id){
  const [group,en,fr,alt,imageId]=data[id]
  editPictureField.reset(imageId)
@@ -79,11 +103,7 @@ function openWord(id){
  $('frEdit').value=fr
  $('altEdit').value=alt
  $('cancelEdit').onclick=()=>$('modify').close()
- $('removeWord').onclick=()=>{
-   if(!confirm('Mettre « '+en+' » à la corbeille pour 30 jours ?'))return
-   if(!invalidateSession(id))return
-   trashWord(id)
- }
+ $('removeWord').onclick=()=>removeEntry(id)
  $('updateWord').onsubmit=async e=>{
    e.preventDefault()
    const row=[Number($('move').value),$('enEdit').value.trim(),$('frEdit').value.trim(),$('altEdit').value.trim()]

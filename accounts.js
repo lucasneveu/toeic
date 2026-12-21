@@ -152,6 +152,7 @@ function initializeAccounts(){
  $('setupHint').hidden=ready
  $('loginFields').hidden=!ready
  $('profileButton').textContent=syncAccount?syncAccount.email:'Invité · Se connecter'
+ $('profileButton').title=$('profileButton').textContent
  $('profileLabel').textContent=syncAccount?(syncAccount.admin?'Administrateur · ':'Membre · ')+syncAccount.email:'Invité · Stockage local'
  $('profileButton').onclick=()=>{
    $('openSettings').click()
