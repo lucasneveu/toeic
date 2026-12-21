@@ -10,6 +10,8 @@ function readSessionAccount(){
 const tabAccount=readSessionAccount()
 const profileSuffix=tabAccount?':'+tabAccount.url+':'+tabAccount.uid:''
 // The in-memory view serves synchronous UI reads. Each event commits its changes together.
+const syncKeyPattern=/^toeic(?:EclRemoved|Folders|Favorites|Library|Trash|Goal|Day:\d{4}-\d\d-\d\d|(?:Words|History)(?::[a-z0-9]+)?)$/
+const syncEditDelay=15_000
 const vault=(()=>{
  const records=new Map(),dirty=new Map()
  const owned=/^toeic(?:(?:Words|Settings|Session|History)(?::[a-z0-9]+)?|Day:\d{4}-\d\d-\d\d|Folders|Library|Favorites|Rollback|Goal|Scale|TextSize|Appearance|Dark|Pause|Last|EclRemoved|Trash)$/
@@ -69,6 +71,13 @@ const vault=(()=>{
  function commit(){
    scheduled=false
    if(!dirty.size)return
+   // Commit the deadline alongside the edit, even when navigation immediately follows.
+   const localEdit=tabAccount&&!dirty.has('@syncTime')&&[...dirty].some(([k,was])=>
+     syncKeyPattern.test(k)&&records.get(k)!==was)
+   if(localEdit){
+     if(!dirty.has('@syncDue'))dirty.set('@syncDue',records.get('@syncDue'))
+     records.set('@syncDue',String(Date.now()+syncEditDelay))
+   }
    const batch=[...dirty].map(([key,was])=>[key,was,records.get(key)])
    dirty.clear()
    tail=tail.then(async()=>{
@@ -84,7 +93,7 @@ const vault=(()=>{
        }
      })
    }).then(()=>{
-     if(!failure&&batch.some(([key])=>key.startsWith('toeic')&&!/^toeic(?:Session|Settings|Rollback|Pause|Last)/.test(key))){
+     if(!failure&&localEdit){
        window.dispatchEvent(new Event('study-saved'))
      }
    }).catch(err=>{
@@ -131,7 +140,7 @@ async function bootVocabulary(){
  for(const name of ['study','library','pictures','trash','transfer','sync','accounts','app']){
    await new Promise((resolve,reject)=>{
      const script=document.createElement('script')
-     script.src='./'+name+'.js?v=19'
+     script.src='./'+name+'.js?v=20'
      script.onload=resolve
      script.onerror=reject
      document.body.append(script)

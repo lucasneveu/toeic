@@ -161,7 +161,7 @@ function persist(changed){if(!$('save').checked)return;
    return
  }
  try{vault.setItem(key('toeicHistory'),JSON.stringify(history));vault.setItem(key('toeicSession'),JSON.stringify(session))}catch(e){$('storage').textContent='Sauvegarde indisponible dans ce navigateur.'}}$('storage').textContent=storage?'Progression enregistrée dans ce navigateur si le stockage local est autorisé.':'Stockage local indisponible.';function el(tag,txt){let e=document.createElement(tag);e.textContent=txt;return e}function show(id){if(id!=='quiz'){
- if(!$('quiz').hidden)window.dispatchEvent(new Event('study-saved'))
+ if(!$('quiz').hidden)window.dispatchEvent(new Event('study-ended'))
  document.body.classList.remove('focused','matching')
  $('focusMode').textContent='Concentration'
  flushTime()

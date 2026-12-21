@@ -1,5 +1,4 @@
 // The user's private Firebase Realtime Database. No account or network calls by default.
-const syncKeyPattern=/^toeic(?:EclRemoved|Folders|Favorites|Library|Trash|Goal|Day:\d{4}-\d\d-\d\d|(?:Words|History)(?::[a-z0-9]+)?)$/
 function syncLocal(){
  const state=Object.fromEntries(vault.keys().filter(k=>syncKeyPattern.test(k)).sort().map(k=>[k,JSON.parse(vault.getItem(k))]))
  for(const item of state.toeicTrash||[])if(item.values){
@@ -115,6 +114,9 @@ async function synchronize(manual=false){
      if(!sameData(here,syncLocalCanonical())||!$('quiz').hidden||$('modify').open)throw Error('race')
    }
    syncUI('Synchronisation en cours…')
+   vault.setItem('@syncAttempt',String(Date.now()))
+   vault.removeItem('@syncDue')
+   await vault.flush()
    client=await meteredClient(syncAccount,manual)
    client.manual=manual
    const base=JSON.parse(vault.getItem('@base')||'{}')
@@ -168,6 +170,7 @@ async function synchronize(manual=false){
    }
    vault.setItem('@head',syncJSON(head))
    vault.setItem('@base',syncJSON(merged))
+   vault.removeItem('@syncDue')
    vault.setItem('@syncTime',String(Date.now()))
    await vault.flush()
    syncUI('Synchronisé · '+new Date().toLocaleString('fr-FR')+(client.missing?' · Images absentes en ligne. Active leur envoi sur l’appareil d’origine.':''))
@@ -180,6 +183,7 @@ async function synchronize(manual=false){
    working=false
    for(const id of ['syncNow','syncOff','syncImages','pauseCloud'])$(id).disabled=false
    if(client?.reload)reloadSaved()
+   else window.dispatchEvent(new Event('sync-finished'))
  }
 }
 function initializeSync(){
@@ -198,17 +202,46 @@ function initializeSync(){
  }
  renderMeter()
  $('syncNow').onclick=()=>synchronize(true)
- const auto=()=>{if(!document.hidden&&navigator.onLine&&syncAccount&&!$('pauseCloud').checked)synchronize()}
- window.addEventListener('online',auto)
- document.addEventListener('visibilitychange',auto)
- window.addEventListener('study-saved',()=>{if(syncAccount){clearTimeout(syncTimer);syncTimer=setTimeout(auto,2500)}})
- let syncTimer
- $('syncMenu').addEventListener('toggle',()=>{
-   if($('syncMenu').open&&syncAccount&&!working)auto()
+ const cooldown=5*60_000
+ let timer,urgent=false,queued=false
+ function schedule(){
+   clearTimeout(timer)
+   if(!syncAccount||$('pauseCloud').checked||document.hidden||!navigator.onLine)return
+   if(!$('quiz').hidden||$('modify').open)return
+   if(working){queued=true;return}
+   const due=Number(vault.getItem('@syncDue'))
+   const last=Math.max(Number(vault.getItem('@syncTime')),Number(vault.getItem('@syncAttempt')))
+   const now=Date.now()
+   if(!urgent){
+     if(due>last&&due-now<=syncEditDelay){
+       if(due>now){
+         timer=setTimeout(schedule,due-now)
+         return
+       }
+     }else if(last&&now>=last&&now-last<cooldown)return
+   }
+   urgent=false
+   synchronize()
+ }
+ // No polling. Only an outstanding edit needs a timer.
+ window.addEventListener('online',schedule)
+ document.addEventListener('visibilitychange',schedule)
+ window.addEventListener('study-saved',schedule)
+ window.addEventListener('study-ended',()=>{
+   urgent=true
+   // show() still has to hide the quiz and persist the last answer.
+   queueMicrotask(schedule)
+ })
+ $('modify').addEventListener('close',schedule)
+ window.addEventListener('sync-finished',()=>{
+   if(!queued)return
+   queued=false
+   schedule()
  })
  if(syncAccount){
    const last=Number(vault.getItem('@syncTime'))
-   syncUI($('pauseCloud').checked?'Synchronisation automatique en pause.':last?'Dernière synchronisation · '+new Date(last).toLocaleString('fr-FR'):'En attente de connexion')
-   auto()
+   const interrupted=Number(vault.getItem('@syncAttempt'))>last
+   syncUI($('pauseCloud').checked?'Synchronisation automatique en pause.':interrupted?'Dernière tentative inachevée. Tu peux relancer la synchronisation manuellement.':last?'Dernière synchronisation · '+new Date(last).toLocaleString('fr-FR'):'En attente de connexion')
+   schedule()
  }
 }
