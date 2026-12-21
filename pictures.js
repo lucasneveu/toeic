@@ -26,11 +26,12 @@ async function digestPicture(blob){
  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
 }
 async function compressPicture(file){
- if(!['image/jpeg','image/webp','image/png'].includes(file.type))throw Error('format')
+ const heic=/^image\/hei[cf]$/i.test(file.type)||/\.hei[cf]$/i.test(file.name)
+ if(!heic&&!['image/jpeg','image/webp','image/png'].includes(file.type))throw Error('format')
  const source=new Image()
  source.src=URL.createObjectURL(file)
  try{
-   await source.decode()
+   try{await source.decode()}catch{throw Error(heic?'heic':'format')}
    const ratio=Math.min(1,1280/Math.max(source.naturalWidth,source.naturalHeight))
    const canvas=document.createElement('canvas')
    canvas.width=Math.max(1,Math.round(source.naturalWidth*ratio))
@@ -39,7 +40,18 @@ async function compressPicture(file){
    ctx.fillStyle='white'
    ctx.fillRect(0,0,canvas.width,canvas.height)
    ctx.drawImage(source,0,0,canvas.width,canvas.height)
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.84))
+   let blob
+   for(const quality of [.78,.68,.58]){
+     blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality))
+     if(!blob||blob.size<=180000)break
+   }
+   if(blob?.size>320000){
+     const small=document.createElement('canvas')
+     small.width=Math.max(1,Math.round(canvas.width*.75))
+     small.height=Math.max(1,Math.round(canvas.height*.75))
+     small.getContext('2d').drawImage(canvas,0,0,small.width,small.height)
+     blob=await new Promise(resolve=>small.toBlob(resolve,'image/jpeg',.65))
+   }
    if(!blob)throw Error('format')
    return blob
  }finally{URL.revokeObjectURL(source.src)}
@@ -87,7 +99,7 @@ function pictureField(file,preview,remove,translation){
      row.push(id)
      return current===version
    }catch(err){
-     alert(err.message==='format'||err.name==='EncodingError'?'Image illisible. Choisis un fichier JPEG, PNG ou WebP.':'Image non enregistrée. Vérifie le stockage disponible et les autorisations du navigateur.')
+     alert(err.message==='heic'?'Ce navigateur ne sait pas lire cette photo HEIC. Ouvre-la dans Safari 17 ou plus récent, ou exporte-la en JPEG.':err.message==='format'||err.name==='EncodingError'?'Image illisible. Choisis un fichier JPEG, PNG ou WebP.':'Image non enregistrée. Vérifie le stockage disponible et les autorisations du navigateur.')
      return false
    }finally{saving=false}
  }}
@@ -117,7 +129,7 @@ async function showPicture(row,mode,flipped){
    if(!blob)throw Error('missing')
    if(current===pictureVersion)displayBlob(img,blob)
  }catch{
-   if(current===pictureVersion)$('word').textContent=row[2]||'Image indisponible sur cet appareil'
+   if(current===pictureVersion)$('word').textContent=row[2]||'Image absente. Active la synchronisation des images sur les deux appareils.'
  }
 }
 function pictureIds(archive){
@@ -142,15 +154,18 @@ function asDataURL(blob){
 }
 async function exportPictures(archive){
  archive.images={}
+ archive.missingImages=[]
  for(const id of pictureIds(archive)){
    const blob=await pictureStore(store=>store.get(id))
-   archive.images[id]=await asDataURL(blob)
+   if(blob)archive.images[id]=await asDataURL(blob)
+   else archive.missingImages.push(id)
  }
 }
 async function importPictures(archive){
  const images=new Map()
  for(const id of pictureIds(archive)){
    const encoded=archive.images?.[id]
+   if(!encoded&&Array.isArray(archive.missingImages)&&archive.missingImages.includes(id))continue
    if(typeof encoded!=='string'||!encoded.startsWith('data:image/jpeg;base64,'))throw Error()
    const bytes=Uint8Array.from(atob(encoded.split(',')[1]),c=>c.charCodeAt(0))
    const blob=new Blob([bytes],{type:'image/jpeg'})

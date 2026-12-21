@@ -196,20 +196,20 @@ function initializeStudy(){
    document.body.classList.toggle('dark',appearance.value==='auto'?media.matches:appearance.value==='dark')
 
  }
- appearance.onchange=()=>{localStorage.setItem('toeicAppearance',appearance.value);apply()}
+ appearance.onchange=()=>{vault.setItem('toeicAppearance',appearance.value);apply()}
  const size=$('textSize')
  size.value=readLocal('toeicTextSize')||'100'
  const resize=()=>{
    document.documentElement.style.fontSize=(size.value||100)+'%'
    document.documentElement.classList.toggle('enlarged',Number(size.value)>100)
  }
- size.onchange=()=>{resize();localStorage.setItem('toeicTextSize',size.value)}
+ size.onchange=()=>{resize();vault.setItem('toeicTextSize',size.value)}
  resize()
  media.addEventListener('change',apply)
  apply()
  $('scale').value=readLocal('toeicScale')||'1'
  const scale=()=>document.body.style.setProperty('--scale',$('scale').value)
- $('scale').onchange=()=>{scale();localStorage.setItem('toeicScale',$('scale').value)}
+ $('scale').onchange=()=>{scale();vault.setItem('toeicScale',$('scale').value)}
  scale()
  initializeLibrary()
  if(!folder)dashboard()
@@ -272,7 +272,7 @@ function dashboard(){
    $('daily').textContent=days[0].n+' / '+$('goal').value+' mots distincts · '+streak+' j consécutifs'
  }
  $('goal').value=readLocal('toeicGoal')||'20'
- $('goal').onchange=()=>{localStorage.setItem('toeicGoal',$('goal').value);updateGoal()}
+ $('goal').onchange=()=>{vault.setItem('toeicGoal',$('goal').value);updateGoal()}
  updateGoal()
  let total=0,known=0,learning=0
  const hard=[]
@@ -377,7 +377,7 @@ function drawReport(out,report){
 function clearReport(){
  if(!session)return
  try{
-   if(JSON.parse(readLocal('toeicPause')||'null')?.start===session.start)localStorage.removeItem('toeicPause')
+   if(JSON.parse(readLocal('toeicPause')||'null')?.start===session.start)vault.removeItem('toeicPause')
  }catch{}
 }
 function resumeClock(){
@@ -393,7 +393,7 @@ function rememberPause(){
  const report=summarizeSession()
  if($('save').checked){
    persist()
-   try{localStorage.setItem('toeicPause',JSON.stringify(report))}catch{}
+   try{vault.setItem('toeicPause',JSON.stringify(report))}catch{}
  }
  return report
 }

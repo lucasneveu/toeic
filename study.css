@@ -114,3 +114,18 @@ html:has(#settingsPanel[open]){overflow:hidden}
 @media(max-width:480px){
  #folderList a{align-items:flex-start;flex-direction:column;gap:4px}
 }
+
+#storageWarning{position:fixed;inset:auto 0 0;z-index:20;padding:16px;background:#822432;color:white}
+#binList>div{display:grid;gap:6px;border-top:1px solid var(--line);padding:12px 0}
+#binList small{display:block}
+#binCount{margin-left:auto}
+#syncMenu input{display:block;width:100%;margin-top:5px;font-size:1rem}
+#syncActions{display:grid;gap:10px}
+#capacityBar{margin:0 0 12px;width:100%}
+
+#syncMenu .cloudOption{display:flex;align-items:center;gap:10px;font-size:1rem}
+#syncMenu .cloudOption input{flex:none;width:18px;height:18px;margin:0}
+#syncActions label{padding-bottom:0}
+#syncActions output{display:block;color:var(--muted)}
+#settingsPanel #quotaAlert{color:var(--ink);font-weight:600;background:var(--wash);padding:10px}
+#syncActions small{margin-bottom:8px;line-height:1.55}

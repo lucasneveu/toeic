@@ -1,5 +1,5 @@
 function readInitial(key){
- try{return localStorage.getItem(key)}catch{return null}
+ try{return vault.getItem(key)}catch{return null}
 }
 // Keep the original row indexes stable for saved sessions and scores.
 const overrides=JSON.parse(readInitial('toeicLibrary')||'{}')
@@ -62,12 +62,12 @@ function updateLibrary(mutator){
  const meta=overrides[folder.id]||{groups:{},rows:{}}
  mutator(meta)
  overrides[folder.id]=meta
- if(storeLocal('toeicLibrary',overrides))location.reload()
+ if(storeLocal('toeicLibrary',overrides))reloadSaved()
 }
 function invalidateSession(id){
  if(!session?.ids.includes(id))return true
  if(!session.done&&!confirm('Cette modification mettra fin à ta séance en cours. Continuer ?'))return false
- localStorage.removeItem(key('toeicSession'))
+ vault.removeItem(key('toeicSession'))
  return true
 }
 function openWord(id){
@@ -80,9 +80,9 @@ function openWord(id){
  $('altEdit').value=alt
  $('cancelEdit').onclick=()=>$('modify').close()
  $('removeWord').onclick=()=>{
-   if(!confirm('Supprimer « '+en+' » du répertoire ?'))return
+   if(!confirm('Mettre « '+en+' » à la corbeille pour 30 jours ?'))return
    if(!invalidateSession(id))return
-   updateLibrary(m=>m.rows[id]=null)
+   trashWord(id)
  }
  $('updateWord').onsubmit=async e=>{
    e.preventDefault()
@@ -191,24 +191,25 @@ async function excel(file){
 
 const snapshotKey='toeicRollback'
 function appKeys(){
- return Object.keys(localStorage).filter(k=>/^toeic(?:EclRemoved|Pause|Day:|Words|History|Session|Settings|Folders|Library|Favorites|Goal|Scale|TextSize|Appearance|Last|Dark)/.test(k))
+ return vault.keys().filter(k=>/^toeic(?:Trash|EclRemoved|Pause|Day:|Words|History|Session|Settings|Folders|Library|Favorites|Goal|Scale|TextSize|Appearance|Last|Dark)/.test(k))
 }
 function snapshot(){
  try{
-   const content=Object.fromEntries(appKeys().sort().map(k=>[k,localStorage.getItem(k)]))
+   const content=Object.fromEntries(appKeys().sort().map(k=>[k,vault.getItem(k)]))
    if(!Object.keys(content).length)return
    const previous=JSON.parse(readLocal(snapshotKey)||'null')
    if(previous&&Date.now()-previous.at<86400000)return
    if(!Object.keys(content).some(k=>/^toeic(Words|Folders|History|Library|Favorites|Day:)/.test(k)))return
-   localStorage.setItem(snapshotKey,JSON.stringify({at:Date.now(),content}))
+   vault.setItem(snapshotKey,JSON.stringify({at:Date.now(),content}))
  }catch{$('snapshotInfo').textContent='Copie indisponible. Exporte tes données.'}
 }
 function initializeLibrary(){
  initializePictures()
  $('installEcl').hidden=includeEcl
  $('installEcl').onclick=()=>{
-   localStorage.removeItem('toeicEclRemoved')
-   location.reload()
+   if(!restoreOriginalEcl())return
+   vault.removeItem('toeicEclRemoved')
+   reloadSaved()
  }
  $('cancelDelete').onclick=()=>$('deleteDialog').close()
  snapshot()
@@ -219,14 +220,14 @@ function initializeLibrary(){
  else if(!$('snapshotInfo').textContent)$('snapshotInfo').textContent='Une copie sera créée à la prochaine ouverture avec des données enregistrées.'
  $('recover').onclick=()=>{
    if(!saved||!confirm('Remplacer toutes les données locales de cette application par la copie précédente ?'))return
-   const before=Object.fromEntries(appKeys().map(k=>[k,localStorage.getItem(k)]))
+   const before=Object.fromEntries(appKeys().map(k=>[k,vault.getItem(k)]))
    function replace(content){
-     for(const k of appKeys())localStorage.removeItem(k)
-     for(const [k,v] of Object.entries(content))localStorage.setItem(k,v)
+     for(const k of appKeys())vault.removeItem(k)
+     for(const [k,v] of Object.entries(content))vault.setItem(k,v)
    }
    try{
      replace(saved.content)
-     location.reload()
+     reloadSaved()
    }catch{
      replace(before)
      alert('Restauration impossible. Les données actuelles ont été conservées.')
@@ -308,7 +309,7 @@ function confirmFolderRemoval(item,count){
    $('confirmDelete').disabled=true
    try{
      await removeFolderData(item)
-     location.reload()
+     reloadSaved()
    }catch{
      $('confirmDelete').disabled=false
      dialog.close()
@@ -320,14 +321,14 @@ function confirmFolderRemoval(item,count){
 async function removeFolderData(item){
  const id=item.id
  const changes=new Map()
- const images=new Set(rowsFor(id).flatMap(row=>row?.[4]?[row[4]]:[]))
- const currentFolders=JSON.parse(localStorage.getItem('toeicFolders')||'[]')
+ const removed=folderEntry(item)
+ const currentFolders=JSON.parse(vault.getItem('toeicFolders')||'[]')
  if(id==='ecl')changes.set('toeicEclRemoved','1')
  else changes.set('toeicFolders',JSON.stringify(currentFolders.filter(f=>f.id!==id)))
- const edits=JSON.parse(localStorage.getItem('toeicLibrary')||'{}')
+ const edits=JSON.parse(vault.getItem('toeicLibrary')||'{}')
  delete edits[id]
  changes.set('toeicLibrary',JSON.stringify(edits))
- const stars=JSON.parse(localStorage.getItem('toeicFavorites')||'[]')
+ const stars=JSON.parse(vault.getItem('toeicFavorites')||'[]')
  changes.set('toeicFavorites',JSON.stringify(stars.filter(k=>!k.startsWith(id+':'))))
  for(const suffix of ['Words','History','Session','Settings']){
    changes.set(sourceKey(id,'toeic'+suffix),null)
@@ -337,36 +338,27 @@ async function removeFolderData(item){
  if(report&&(report.sourceIds?.includes(id)||(!report.sourceIds&&[item.name,'Révision croisée'].includes(report.folder)))){
    changes.set('toeicPause',null)
  }
- for(const k of Object.keys(localStorage).filter(k=>k.startsWith('toeicDay:'))){
-   const day=JSON.parse(localStorage.getItem(k))
+ for(const k of vault.keys().filter(k=>k.startsWith('toeicDay:'))){
+   const day=JSON.parse(vault.getItem(k))
    let modified=false
    for(const ref of Object.keys(day.words)){
      if(ref.startsWith(id+':')){delete day.words[ref];modified=true}
    }
    if(modified)changes.set(k,Object.keys(day.words).length?JSON.stringify(day):null)
  }
+ changes.set('toeicTrash',JSON.stringify([...binItems().filter(x=>x.folder!==id),removed]))
  const before=new Map()
  function write(k,v){
-   if(v===null)localStorage.removeItem(k)
-   else localStorage.setItem(k,v)
+   if(v===null)vault.removeItem(k)
+   else vault.setItem(k,v)
  }
  try{
    for(const [k,v] of [...changes].sort((a,b)=>Number(a[1]!==null)-Number(b[1]!==null))){
-     before.set(k,localStorage.getItem(k))
+     before.set(k,vault.getItem(k))
      write(k,v)
    }
  }catch(err){
    for(const [k,v] of [...before].reverse())write(k,v)
    throw err
- }
- // A photo may also belong to a different folder or the daily recovery copy.
- if(images.size){
-   try{
-     for(const k of [...appKeys(),snapshotKey]){
-       const raw=readLocal(k)||''
-       for(const match of raw.matchAll(/[a-f0-9]{64}/g))images.delete(match[0])
-     }
-     if(images.size)await pictureStore(store=>images.forEach(key=>store.delete(key)),'readwrite')
-   }catch{alert('Répertoire supprimé. Certaines images peuvent rester en mémoire sur cet appareil.')}
  }
 }
