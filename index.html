@@ -1,7 +1,7 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TOEIC Vocabulary Trainer</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#245ac4"><meta name="apple-mobile-web-app-capable" content="yes"><style>
-:root{color-scheme:light dark;--bg:#f1f5f9;--panel:white;--ink:#17263b;--muted:#607086;--accent:#245ac4;--line:#d6deea}body.dark{--bg:#111827;--panel:#1e293b;--ink:#e7eefb;--muted:#a9b8cc;--line:#475569;color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui;color-scheme:light}main{max-width:900px;margin:auto;padding:24px}header,.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}h1{font-size:26px;margin:0}h2{font-size:19px}section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0}button,select,input{font:inherit;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--panel);color:var(--ink)}button{cursor:pointer}button.primary{background:var(--accent);color:white;border-color:transparent}button:disabled{opacity:.5;cursor:default}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}label{display:block;padding:5px}input[type=checkbox]{accent-color:var(--accent)}.muted,small{color:var(--muted)}.card{min-height:210px;display:grid;place-content:center;text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:24px;cursor:pointer}.word{font-size:clamp(23px,5vw,36px);font-weight:650;margin:15px 0}.good{color:#16834d}.bad{color:#c44242}progress{width:100%;accent-color:var(--accent)}.choices{display:grid;gap:10px;margin:12px 0}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line)}[hidden]{display:none!important}#answer{width:100%;margin:12px 0}button:focus-visible{outline:3px solid #6b9fff} @media(max-width:550px){main{padding:12px}section{padding:15px}td{font-size:13px}}
+:root{color-scheme:light dark;--bg:#f1f5f9;--panel:white;--ink:#17263b;--muted:#607086;--accent:#245ac4;--line:#d6deea}body.dark{--bg:#111827;--panel:#1e293b;--ink:#e7eefb;--muted:#a9b8cc;--line:#475569;color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem system-ui;color-scheme:light}main{max-width:900px;margin:auto;padding:24px}header,.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}h1{font-size:1.625rem;margin:0}h2{font-size:1.1875rem}section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0}button,select,input{font:inherit;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--panel);color:var(--ink)}button{cursor:pointer}button.primary{background:var(--accent);color:white;border-color:transparent}button:disabled{opacity:.5;cursor:default}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}label{display:block;padding:5px}input[type=checkbox]{accent-color:var(--accent)}.muted,small{color:var(--muted)}.card{min-height:210px;display:grid;place-content:center;text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:24px;cursor:pointer}.word{font-size:clamp(23px,5vw,36px);font-weight:650;margin:15px 0}.good{color:#16834d}.bad{color:#c44242}progress{width:100%;accent-color:var(--accent)}.choices{display:grid;gap:10px;margin:12px 0}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line)}[hidden]{display:none!important}#answer{width:100%;margin:12px 0}button:focus-visible{outline:3px solid #6b9fff} @media(max-width:550px){main{padding:12px}section{padding:15px}td{font-size:0.8125rem}}
 
-#card{touch-action:pan-y;user-select:none;transition:transform .18s,background .18s;position:relative}#card.drag{transition:none}#card[data-swipe="yes"]{background:#b9e8ca;color:#164b2b}#card[data-swipe="no"]{background:#f4c0c0;color:#7a2222}.statbar{display:flex;height:12px;border-radius:8px;overflow:hidden;background:var(--line);margin:5px 0 15px}.statbar span{display:block}.statbar .master{background:#16834d}.statbar .learning{background:#d99a29}#audioStatus{min-height:1em}#feedback{margin:12px 0}#quiz .row{margin:10px 0}button{min-height:44px}#card:focus-visible{outline:3px solid var(--accent)}@media(max-width:550px){main{padding: max(10px,env(safe-area-inset-top)) 10px max(16px,env(safe-area-inset-bottom))}section{padding:12px;margin:10px 0}#card{min-height:230px;padding:14px}#quiz .row{gap:6px}#quiz button{flex:1}#quiz .row span{font-size:13px}select{max-width:100%}#listing{overflow:auto}}
+#card{touch-action:pan-y;user-select:none;transition:transform .18s,background .18s;position:relative}#card.drag{transition:none}#card[data-swipe="yes"]{background:#b9e8ca;color:#164b2b}#card[data-swipe="no"]{background:#f4c0c0;color:#7a2222}.statbar{display:flex;height:12px;border-radius:8px;overflow:hidden;background:var(--line);margin:5px 0 15px}.statbar span{display:block}.statbar .master{background:#16834d}.statbar .learning{background:#d99a29}#audioStatus{min-height:1em}#feedback{margin:12px 0}#quiz .row{margin:10px 0}button{min-height:44px}#card:focus-visible{outline:3px solid var(--accent)}@media(max-width:550px){main{padding: max(10px,env(safe-area-inset-top)) 10px max(16px,env(safe-area-inset-bottom))}section{padding:12px;margin:10px 0}#card{min-height:230px;padding:14px}#quiz .row{gap:6px}#quiz button{flex:1}#quiz .row span{font-size:0.8125rem}select{max-width:100%}#listing{overflow:auto}}
 
 :root{--bg:#fff;--ink:#152340;--accent:#224fc9;--muted:#52647d;--line:#dae1ec;--wash:#edf3ff}
 body.dark{--accent:#94baff;--wash:#233654}
@@ -10,34 +10,34 @@ main{max-width:1020px;padding:26px 32px}
 header{padding-bottom:20px;border-bottom:1px solid var(--line)}
 h1{font-size:clamp(18px,4vw,25px);letter-spacing:-.04em;color:var(--accent)}
 h1 span{color:var(--ink);font-weight:550}
-button,select,input{border-radius:6px;font-size:15px}
+button,select,input{border-radius:6px;font-size:0.9375rem}
 button{font-weight:600}
 button.primary{background:#224fc9}
 button:hover:enabled,summary:hover,#parts label:hover{background:var(--wash);color:var(--accent)}
 section{padding:0;margin:0;border:0;background:none}
 nav{display:flex;gap:clamp(12px,4vw,36px);align-items:center;border-bottom:1px solid var(--line)}
-nav button[aria-current],nav button{padding:16px 0;border:0;border-radius:0;font-size:15px}
+nav button[aria-current],nav button{padding:16px 0;border:0;border-radius:0;font-size:0.9375rem}
 nav button[aria-current]{color:var(--accent);box-shadow:inset 0 -3px}
 nav button,#all,#none{background:none;color:var(--muted)}
 .setup{display:grid;grid-template-columns:1.55fr 1fr;gap:5%;margin:24px 0 32px}
-h2{font-size:24px;letter-spacing:-.03em;margin:0 0 12px}
-#all,#none{border:0;padding:0;color:var(--accent);font-size:14px}
-#count{margin-left:auto;color:var(--muted);font-size:14px}
+h2{font-size:1.5rem;letter-spacing:-.03em;margin:0 0 12px}
+#all,#none{border:0;padding:0;color:var(--accent);font-size:0.875rem}
+#count{margin-left:auto;color:var(--muted);font-size:0.875rem}
 .grid{grid-template-columns:1fr}
 #parts{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
 #parts label,.settings label:has(input){display:flex;align-items:center;gap:8px;cursor:pointer}
-#parts label{border-bottom:1px solid var(--line);min-height:51px;font-size:15px;padding:7px 0;overflow-wrap:anywhere}
+#parts label{border-bottom:1px solid var(--line);min-height:51px;font-size:0.9375rem;padding:7px 0;overflow-wrap:anywhere}
 #parts small{margin-left:auto;font-variant-numeric:tabular-nums}
 input[type=checkbox]{width:17px;height:17px;margin:0;flex:none}
-.settings label{padding:0;font-size:14px;font-weight:500}
+.settings label{padding:0;font-size:0.875rem;font-weight:500}
 select,#search{display:block;width:100%;margin-top:5px;min-height:44px}
 details{border-top:1px solid var(--line);margin-top:16px}
-summary{cursor:pointer;list-style:none;padding:14px 0;font-weight:600;font-size:15px}
+summary{cursor:pointer;list-style:none;padding:14px 0;font-weight:600;font-size:0.9375rem}
 summary::-webkit-details-marker{display:none}
 summary:after{content:'+';float:right}
 details[open] summary:after{content:'−'}
 .actions{display:grid;gap:8px;margin-top:12px}
-#start{min-height:50px;font-size:17px}
+#start{min-height:50px;font-size:1.0625rem}
 #quiz,#result,#browse{max-width:720px;margin:22px auto}
 #card{background:var(--wash);border:none;min-height:clamp(220px,35vh,360px);overflow-wrap:anywhere}
 #card small{color:inherit}
@@ -51,9 +51,9 @@ details[open] summary:after{content:'−'}
  main{padding:16px}
  .setup{display:flex;flex-direction:column;gap:26px}
  .settings>.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- #parts label{font-size:14px;min-height:46px}
+ #parts label{font-size:0.875rem;min-height:46px}
  #parts small{display:none}
- #theme{font-size:13px;padding:7px}
+
 }
 @media(max-width:460px){
  .settings>.grid{grid-template-columns:1fr}
@@ -65,7 +65,7 @@ details[open] summary:after{content:'−'}
 :root{--accent:#4146ce;--wash:#efefff}
 button.primary{background:#4146ce}
 #modes{display:grid;grid-template-columns:repeat(4,1fr);margin:24px 0;gap:12px}
-#modes button{display:flex;align-items:center;justify-content:center;gap:10px;padding:15px 0;font-size:16px}
+#modes button{display:flex;align-items:center;justify-content:center;gap:10px;padding:15px 0;font-size:1.0rem}
 #modes svg{width:23px;fill:none;stroke:var(--accent);stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
 #modes [aria-pressed=true]{color:var(--accent);background:var(--wash);border-color:currentColor;box-shadow:inset 0 0 0 1px}
 body:has(#quiz:not([hidden])) header{display:none}
@@ -74,7 +74,7 @@ body:has(#quiz:not([hidden])) header{display:none}
 #progress::-webkit-progress-bar{background:var(--line)}
 #progress::-webkit-progress-value{background:var(--accent)}
 #progress::-moz-progress-bar{background:var(--accent)}
-#quiz #scores{margin:18px 0;font-size:15px}
+#quiz #scores{margin:18px 0;font-size:0.9375rem}
 #missed{color:#b43e24}
 #known{color:#087153}
 .dark #missed{color:#ffad98}
@@ -84,23 +84,23 @@ body:has(#quiz:not([hidden])) header{display:none}
 #lang{color:var(--accent)}
 #card[data-swipe] #lang{color:inherit}
 .word{font-size:clamp(28px,5vw,46px);letter-spacing:-.025em;line-height:1.17;margin:26px 0}
-#hint{font-size:14px}
+#hint{font-size:0.875rem}
 #choices:empty,#feedback:empty{display:none}
 #choices{grid-template-columns:repeat(2,minmax(0,1fr))}
 #choices button{text-align:left;min-height:64px;overflow-wrap:anywhere}
 @media(max-width:600px){
  #modes{gap:4px;margin:16px 0}
- #modes button{flex-direction:column;font-size:14px;gap:5px;padding:10px 0}
- #scores{font-size:13px!important}
+ #modes button{flex-direction:column;font-size:0.875rem;gap:5px;padding:10px 0}
+ #scores{font-size:0.8125rem!important}
  #category{order:-1;flex-basis:100%;text-align:center}
  #choices{grid-template-columns:1fr}
- #quiz .row:has(#audio) button{font-size:14px}
+ #quiz .row:has(#audio) button{font-size:0.875rem}
  #quiz #home{flex:0 0 auto}
 }
 
 #folders,#workspace{margin-top:24px}
-#folderList a{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-size:18px;font-weight:600;gap:12px}
-#folderList small{font-size:14px;white-space:nowrap;font-weight:400}
+#folderList a{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-size:1.125rem;font-weight:600;gap:12px}
+#folderList small{font-size:0.875rem;white-space:nowrap;font-weight:400}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
 #folderList a,#folderName,td,#notice{overflow-wrap:anywhere}
@@ -120,10 +120,10 @@ main,main *{min-width:0}
 main{width:100%;overflow-wrap:anywhere}
 main input,main select,main button{max-width:100%}
 #folders{display:grid;grid-template-columns:1fr;gap:12px}
-#folders p{font-size:14px;line-height:1.55;margin:6px 0 12px}
+#folders p{font-size:0.875rem;line-height:1.55;margin:6px 0 12px}
 #folders details{margin:0}
-#folders summary{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:16px}
-#folders summary:after{font-size:20px}
+#folders summary{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:1.0rem}
+#folders summary:after{font-size:1.25rem}
 #folders #combine{margin:0 0 18px}
 #combine button{width:100%}
 #sources{flex:1 1 100%}
@@ -135,7 +135,7 @@ main input,main select,main button{max-width:100%}
 @media(min-width:781px){
  #folders{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(32px,5vw,68px);margin-top:36px}
  #folders aside details:first-child{border:0}
- #multi summary{padding-top:4px;font-size:18px}
+ #multi summary{padding-top:4px;font-size:1.125rem}
 }
 
 #sources label{display:flex;align-items:center;gap:12px;min-height:44px}
@@ -143,20 +143,41 @@ main input,main select,main button{max-width:100%}
 #listing td:empty{padding:0}
 @media(max-width:600px){
  main{padding:16px max(14px,env(safe-area-inset-right)) 22px max(14px,env(safe-area-inset-left))}
- input:not([type=checkbox]),select{font-size:16px}
+ input:not([type=checkbox]),select{font-size:1.0rem}
  main nav{justify-content:space-between;gap:4px}
- nav button{font-size:clamp(13px,3.8vw,15px)}
+ nav button{font-size:clamp(.8125rem,3.8vw,.9375rem)}
  #modes{grid-template-columns:repeat(4,minmax(0,1fr))}
  #parts{grid-template-columns:1fr}
  #parts small{display:block}
- #parts label{font-size:15px}
+ #parts label{font-size:0.9375rem}
  #listing tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);padding:8px 0}
- #listing td{border:none;font-size:15px;padding:4px}
- #listing td:first-child,#listing td:last-child{grid-column:1/-1;color:var(--muted);font-size:13px}
+ #listing td{border:none;font-size:0.9375rem;padding:4px}
+ #listing td:first-child,#listing td:last-child{grid-column:1/-1;color:var(--muted);font-size:0.8125rem}
  #quiz .row button{flex:auto}
  #card{min-height:clamp(190px,36svh,360px)}
 }
-</style><link rel="stylesheet" href="study.css"></head><main><header><h1>TOEIC <span>Vocabulaire</span></h1><button id="theme">Mode sombre</button></header>
+</style><link rel="stylesheet" href="study.css"></head><main><header><h1>TOEIC <span>Vocabulaire</span></h1><button id="openSettings" aria-label="Ouvrir les paramètres" aria-haspopup="dialog" aria-controls="settingsPanel" aria-expanded="false">
+<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+</button></header>
+<dialog id="settingsPanel" aria-labelledby="settingsTitle">
+<div class="row"><h2 id="settingsTitle">Paramètres</h2><button id="closeSettings" aria-label="Fermer les paramètres" autofocus>×</button></div>
+<details open><summary>Affichage et sauvegarde locale</summary>
+<label>Thème <select id="appearance"><option value="auto">Automatique</option><option value="dark">Sombre</option><option value="light">Clair</option></select></label>
+<label>Taille du texte de l’interface <select id="textSize"><option value="100">Normale</option><option value="112.5">Grande</option><option value="125">Très grande</option></select></label>
+<label>Taille des mots sur les cartes <select id="scale"><option value="0.85">Petite</option><option value="1">Normale</option><option value="1.25">Grande</option><option value="1.5">Très grande</option></select></label>
+<p id="snapshotInfo"></p><button id="recover">Restaurer la copie précédente</button>
+</details>
+<details><summary>Transférer entre appareils</summary>
+<p>Exporte tes répertoires et ta progression puis importe le fichier sur l’autre appareil. Les séances, le calendrier et les réglages restent sur cet appareil.</p>
+<p>Pour chaque mot, la fusion garde le bilan avec le plus de tentatives. À égalité, elle conserve le bilan local.</p>
+<div class="row"><button id="backup">Exporter mes données</button><button id="restore">Importer et fusionner</button></div>
+<input type="file" id="archive" accept=".json,application/json" hidden>
+</details>
+<details><summary>Raccourcis clavier</summary>
+<p>En mode Cartes, utilise la barre d’espace pour retourner la carte, la flèche gauche pour la revoir et la flèche droite pour la valider.</p>
+<p>Échap permet de quitter la concentration ou de fermer ce menu.</p></details>
+<details><summary>Installer sur iPhone</summary><p>Sur iPhone, ouvre le site dans Safari, touche Partager puis Sur l’écran d’accueil et active « Ouvrir comme app web ».</p></details>
+</dialog>
 <section id="dashboard" hidden>
 <div class="row"><h2>Activité du jour</h2><label>Objectif <select id="goal"><option>10</option><option>20</option><option>30</option></select> mots</label></div>
 <details id="lastPause" hidden><summary>Dernière séance interrompue</summary><div id="lastReport"></div></details><div id="daily"></div><progress id="goalBar" aria-label="Objectif quotidien"></progress>
@@ -181,17 +202,6 @@ main input,main select,main button{max-width:100%}
 <div id="sources"></div>
 <button class="primary" disabled>Préparer le test</button>
 </form>
-</details>
-<details><summary>Affichage et sauvegarde locale</summary>
-<label>Thème <select id="appearance"><option value="auto">Automatique</option><option value="dark">Sombre</option><option value="light">Clair</option></select></label>
-<label>Taille des mots <select id="scale"><option value="0.85">Petite</option><option value="1">Normale</option><option value="1.25">Grande</option><option value="1.5">Très grande</option></select></label>
-<p id="snapshotInfo"></p><button id="recover">Restaurer la copie précédente</button>
-<p>Sur iPhone, ouvre le site dans Safari, touche Partager puis Sur l’écran d’accueil et active « Ouvrir comme app web ».</p></details>
-<details><summary>Transférer entre appareils</summary>
-<p>Exporte tes répertoires et ta progression puis importe le fichier sur l’autre appareil. Les séances, le calendrier et les réglages restent sur cet appareil.</p>
-<p>Pour chaque mot, la fusion garde le bilan avec le plus de tentatives. À égalité, elle conserve le bilan local.</p>
-<div class="row"><button id="backup">Exporter mes données</button><button id="restore">Importer et fusionner</button></div>
-<input type="file" id="archive" accept=".json,application/json" hidden>
 </details>
 </aside>
 </section>
@@ -394,6 +404,7 @@ function persist(changed){if(!$('save').checked)return;
  if(!folder)id='folders'
  if(id==='menu')tab('revision')
  if($(id).hidden)window.scrollTo(0,0);for(let x of ['menu','quiz','result','browse','pause'])$(x).hidden=x!==id}function tab(active){
+ $('editor').hidden=cross||active!=='revision'
  for(const b of document.querySelectorAll('nav button')){
  if(b.id===active)b.setAttribute('aria-current','page')
  else b.removeAttribute('aria-current')
@@ -403,11 +414,7 @@ function renderParts(checked){
  $('parts').replaceChildren()
  names.forEach((n,i)=>{let l=el('label','');let c=document.createElement('input');c.type='checkbox';c.checked=checked?checked.includes(i):cross||i<3;c.value=i;c.onchange=count;l.append(c,n,el("small",data.filter((r,j)=>active(j)&&r[0]===i).length));$('parts').append(l)})}
 renderParts()
-function selected(){return [...$('parts').querySelectorAll('input:checked')].map(e=>+e.value)}function count(){let n=eligible().length;$('count').textContent=n+(n===1?' carte':' cartes');$('start').disabled=!n}count();$('all').onclick=()=>{$('parts').querySelectorAll('input').forEach(e=>e.checked=true);count()};$('none').onclick=()=>{$('parts').querySelectorAll('input').forEach(e=>e.checked=false);count()};function themeLabel(){
- $('theme').textContent=document.body.classList.contains('dark')?'Mode clair':'Mode sombre'
-}
-themeLabel()
-$('theme').onclick=()=>{document.body.classList.toggle('dark');themeLabel();try{localStorage.setItem('toeicDark',document.body.classList.contains('dark')?'1':'0')}catch(e){}};function mix(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}function start(ids,config){
+function selected(){return [...$('parts').querySelectorAll('input:checked')].map(e=>+e.value)}function count(){let n=eligible().length;$('count').textContent=n+(n===1?' carte':' cartes');$('start').disabled=!n}count();$('all').onclick=()=>{$('parts').querySelectorAll('input').forEach(e=>e.checked=true);count()};$('none').onclick=()=>{$('parts').querySelectorAll('input').forEach(e=>e.checked=false);count()};function mix(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}function start(ids,config){
  clearReport()
  $('pairs').replaceChildren()
  document.body.classList.remove('focused')

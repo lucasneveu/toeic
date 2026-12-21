@@ -3,7 +3,7 @@
 #dashboard select,#folders select{width:auto;display:inline-block}
 #dashboard details{margin-top:8px}
 #dashboard progress{height:12px;margin:12px 0}
-#daily,#totals,#dayInfo,#rules{font-size:15px;color:var(--muted)}
+#daily,#totals,#dayInfo,#rules{font-size:0.9375rem;color:var(--muted)}
 #chart{display:flex;align-items:end;height:108px;border-bottom:1px solid var(--line);margin:18px 0}
 #chart span{background:var(--accent);flex:1;margin:0 0.1%;max-width:14.3%;min-width:0}
 #calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:12px}
@@ -14,7 +14,7 @@
 #hard p{padding:8px 0;border-bottom:1px solid var(--line)}
 #rules{line-height:1.45}
 #rating{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}
-#quiz #rating button{font-size:15px;padding:8px}
+#quiz #rating button{font-size:0.9375rem;padding:8px}
 #card .word{font-size:calc(clamp(26px,4.5vw,46px) * var(--scale,1))}
 #pairs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #pairs div{display:grid;gap:8px}
@@ -32,15 +32,15 @@ dialog::backdrop{background:#10183380}
 #modify input,#modify select{width:100%;margin:4px 0}
 #modify .row{margin-top:16px}
 #removeWord{color:var(--muted)}
-#listing td:last-child button{min-height:36px;font-size:13px;margin:2px}
+#listing td:last-child button{min-height:36px;font-size:0.8125rem;margin:2px}
 #listing td{overflow-wrap:anywhere}
 @media(min-width:601px){#listing td:last-child{width:23%}}
 @media(max-width:600px){
  #dashboard .row{gap:4px}
- #dashboard h2{font-size:20px}
+ #dashboard h2{font-size:1.25rem}
  #listing td:nth-child(4){grid-column:1/-1}
  #rating{grid-template-columns:1fr 1fr}
- #tools button{font-size:14px}
+ #tools button{font-size:0.875rem}
  #chart span{margin:0;min-width:0}
  #chart{overflow:hidden}
 }
@@ -51,3 +51,40 @@ dialog::backdrop{background:#10183380}
 #report h3,#lastReport h3{color:var(--accent)}
 #report details,#lastReport details{border-bottom:1px solid var(--line)}
 @media(max-width:480px){#pause .row button{width:100%}}
+
+/* Panneau de paramètres */
+#openSettings,#closeSettings{display:grid;place-items:center;width:44px;height:44px;padding:0}
+#openSettings{color:var(--ink);background:transparent}
+#openSettings:hover,#closeSettings:hover{background:var(--wash);color:var(--accent)}
+html:has(#settingsPanel[open]){overflow:hidden}
+#settingsPanel{
+ position:fixed;inset:0 0 0 auto;margin:0;
+ width:min(100%,440px);max-width:100%;
+ height:100%;max-height:100%;border:0;border-radius:0;
+ padding:0 clamp(16px,5vw,28px) max(24px,env(safe-area-inset-bottom));
+ overscroll-behavior:contain;overflow-y:auto;line-height:1.45
+}
+#settingsPanel>.row{
+ position:sticky;top:0;background:var(--panel);z-index:1;
+ padding:max(14px,env(safe-area-inset-top)) 0 14px
+}
+#settingsPanel h2{margin:0}
+#closeSettings{font-size:1.65rem;line-height:1;background:transparent;border:none}
+#settingsPanel details{margin:0;padding-bottom:0}
+#settingsPanel details[open]{padding-bottom:18px}
+#settingsPanel summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0}
+#settingsPanel summary:after{font-size:1.25rem}
+#settingsPanel label{padding:0 0 14px;font-size:.9375rem}
+#settingsPanel select{width:100%;font-size:1rem}
+#settingsPanel p{color:var(--muted);font-size:.9375rem;margin:0 0 12px}
+#settingsPanel details button{width:100%}
+#settingsPanel #snapshotInfo{padding-top:8px}
+@media (prefers-reduced-motion:no-preference){
+ #settingsPanel[open]{animation:openPanel .18s ease-out}
+ @keyframes openPanel{from{transform:translateX(100%)}to{transform:none}}
+}
+@media(max-width:420px){
+ main nav{flex-wrap:wrap}
+ html.enlarged #modes{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html.enlarged #modes button{flex-direction:row;gap:6px}
+}

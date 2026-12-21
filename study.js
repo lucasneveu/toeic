@@ -194,10 +194,31 @@ function initializeStudy(){
  appearance.value=readLocal('toeicAppearance')||(readLocal('toeicDark')==='1'?'dark':'auto')
  function apply(){
    document.body.classList.toggle('dark',appearance.value==='auto'?media.matches:appearance.value==='dark')
-   themeLabel()
+
  }
  appearance.onchange=()=>{localStorage.setItem('toeicAppearance',appearance.value);apply()}
- $('theme').onclick=()=>{appearance.value=document.body.classList.contains('dark')?'light':'dark';appearance.onchange()}
+ const panel=$('settingsPanel')
+ const opener=$('openSettings')
+ opener.onclick=()=>{
+   panel.showModal()
+   opener.setAttribute('aria-expanded','true')
+   panel.scrollTop=0
+ }
+ $('closeSettings').onclick=()=>panel.close()
+ panel.onclose=()=>opener.setAttribute('aria-expanded','false')
+ panel.onclick=e=>{
+   if(e.target!==panel)return
+   const rect=panel.getBoundingClientRect()
+   if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)panel.close()
+ }
+ const size=$('textSize')
+ size.value=readLocal('toeicTextSize')||'100'
+ const resize=()=>{
+   document.documentElement.style.fontSize=(size.value||100)+'%'
+   document.documentElement.classList.toggle('enlarged',Number(size.value)>100)
+ }
+ size.onchange=()=>{resize();localStorage.setItem('toeicTextSize',size.value)}
+ resize()
  media.addEventListener('change',apply)
  apply()
  $('scale').value=readLocal('toeicScale')||'1'

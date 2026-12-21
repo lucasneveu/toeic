@@ -189,7 +189,7 @@ async function excel(file){
 
 const snapshotKey='toeicRollback'
 function appKeys(){
- return Object.keys(localStorage).filter(k=>/^toeic(?:Day:|Words|History|Session|Settings|Folders|Library|Favorites|Goal|Scale|Appearance|Last|Dark)/.test(k))
+ return Object.keys(localStorage).filter(k=>/^toeic(?:Day:|Words|History|Session|Settings|Folders|Library|Favorites|Goal|Scale|TextSize|Appearance|Last|Dark)/.test(k))
 }
 function snapshot(){
  try{
