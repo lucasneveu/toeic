@@ -211,7 +211,13 @@ header h1,#openSettings{flex:none}
 .sheet #manage input{height:auto}
 .sheet #moreOptions .grid{grid-template-columns:1fr}
 html:has(dialog[open]){overflow:hidden}
+#destinations #sidebarToggle{display:none}
 @media(min-width:1000px){
+ #destinations #sidebarToggle{display:flex;margin-top:12px}
+ #destinations.compact{width:48px}
+ #destinations.compact button{justify-content:center}
+ #destinations.compact span{display:none}
+ main:has(#destinations.compact:not([hidden])){padding-left:100px}
  main:has(#destinations:not([hidden])){max-width:1260px;padding-left:240px;padding-right:36px}
  #destinations{left:max(20px,calc(50% - 606px));top:32px;width:186px;flex-direction:column;align-items:stretch}
  #destinations button{font-size:1rem}

@@ -399,8 +399,28 @@ function setupNavigation(){
   stats:'M4 20v-6m8 6V4m8 16V9'
  }
  for(const [id,path] of Object.entries(paths)){
+   const label=$(id).textContent
+   $(id).title=label
+   $(id).setAttribute('aria-label',label)
+   $(id).replaceChildren(el('span',label))
    $(id).insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg>')
  }
+ const nav=$('destinations')
+ const toggle=action('',()=>{
+   const compact=!nav.classList.contains('compact')
+   setSidebar(compact)
+   vault.setItem('@compactSidebar',compact?'1':'0')
+ })
+ toggle.id='sidebarToggle'
+ toggle.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg><span>Réduire</span>'
+ nav.append(toggle)
+ function setSidebar(compact){
+   nav.classList.toggle('compact',compact)
+   toggle.title=compact?'Développer le menu':'Réduire le menu'
+   toggle.setAttribute('aria-label',toggle.title)
+   toggle.setAttribute('aria-expanded',String(!compact))
+ }
+ setSidebar(readLocal('@compactSidebar')==='1')
  $('landing').onclick=()=>folder?navigateSaved('?'):window.scrollTo(0,0)
  const choice=$('deckChoice')
  choice.replaceChildren(...(cross?[folder,...catalog]:catalog).map(f=>new Option(f.name,f.id)))
