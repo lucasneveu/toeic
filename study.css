@@ -256,3 +256,14 @@ html:has(dialog[open]){overflow:hidden}
  #mixDecks{width:100%}
  #settingsPanel h2{font-size:1.05rem}
 }
+
+#anchorForm label:has(input){display:flex;align-items:center;justify-content:space-between;gap:12px}
+#anchorForm input{width:5.5em;font-size:1rem}
+#anchorStatus{padding-top:12px}
+#anchorOverview{border-top:1px solid var(--line);margin:14px 0;padding:16px 0}
+#anchorOverview h3{margin:16px 0 8px;font-size:.95rem;font-weight:600}
+#anchorCalendar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:4px 20px;color:var(--muted);font-size:.9rem}
+#anchorCalendar div{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+#anchorCalendar strong{color:var(--ink)}
+#anchorReview{max-width:100%}
+@media(max-width:500px){#anchorReview{width:100%}}

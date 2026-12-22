@@ -161,7 +161,7 @@ function persist(changed){if(!$('save').checked)return;
    return
  }
  try{vault.setItem(key('toeicHistory'),JSON.stringify(history));vault.setItem(key('toeicSession'),JSON.stringify(session))}catch(e){$('storage').textContent='Sauvegarde indisponible dans ce navigateur.'}}$('storage').textContent=storage?'Progression enregistrée dans ce navigateur si le stockage local est autorisé.':'Stockage local indisponible.';function el(tag,txt){let e=document.createElement(tag);e.textContent=txt;return e}function show(id){if(id!=='quiz'){
- if(!$('quiz').hidden)window.dispatchEvent(new Event('study-ended'))
+ if(!$('quiz').hidden&&$('save').checked&&Object.keys(session.answers).length)window.dispatchEvent(new Event('study-ended'))
  document.body.classList.remove('focused','matching')
  $('focusMode').textContent='Concentration'
  flushTime()
@@ -178,6 +178,7 @@ function persist(changed){if(!$('save').checked)return;
  if(active==='stats'){
    dashboard()
    prepareDailyRetry()
+   renderAnchors()
  }
  if($('editTools'))$('editTools').hidden=$('editor').hidden
  if($('mixDecks'))$('mixDecks').hidden=active!=='revision'
@@ -254,7 +255,7 @@ let bar=el('div','');bar.className='statbar';for(let [cls,num] of [['master',kno
 }
 if(e.code==='Space'&&session.config.mode==='flash'){e.preventDefault();flip()}if(e.key==='Enter'&&session.answers[session.index])advance()});
 
-function eligible(){const flash=studyConfig().mode==='flash';let filter=$('filter').value,groups=new Set(selected());return data.map((r,i)=>active(i)&&(flash||r[2])&&groups.has(r[0])?i:-1).filter(i=>i>=0).filter(i=>filter==='all'||(filter==='images'?!!data[i][4]:filter==='fav'?isFavorite(i):filter==='weak'?(history[i]?.streak||0)<3:!!history[i]?.tries&&(history[i]?.due||0)<=Date.now()))}
+function eligible(){const flash=studyConfig().mode==='flash';let filter=$('filter').value,groups=new Set(selected());return data.map((r,i)=>active(i)&&(flash||r[2])&&groups.has(r[0])?i:-1).filter(i=>i>=0).filter(i=>filter==='all'||(filter==='images'?!!data[i][4]:filter==='fav'?isFavorite(i):filter==='weak'?(history[i]?.streak||0)<3:anchorDue(history[i])))}
 const icons={
  flash:'M6 6h15v14H6z M3 16V3h15 M10 13h7',
  write:'M4 16L16 4l4 4L8 20H4z M13 7l4 4 M13 20h8',
@@ -532,3 +533,4 @@ function setupNavigation(){
  panel.addEventListener('close',()=>back.click())
 }
 setupNavigation()
+initializeAnchors()

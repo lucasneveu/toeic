@@ -137,10 +137,10 @@ async function showCapacity(){
 async function bootVocabulary(){
  await vault.init()
  document.getElementById('openSettings').addEventListener('click',showCapacity)
- for(const name of ['study','library','pictures','trash','transfer','sync','accounts','app']){
+ for(const name of ['study','anchors','library','pictures','trash','transfer','sync','accounts','app']){
    await new Promise((resolve,reject)=>{
      const script=document.createElement('script')
-     script.src='./'+name+'.js?v=20'
+     script.src='./'+name+'.js?v=21'
      script.onload=resolve
      script.onerror=reject
      document.body.append(script)

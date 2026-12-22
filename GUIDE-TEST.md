@@ -32,7 +32,11 @@ Ouvre **Révision**, sélectionne les thèmes et choisis le **Type de séance**.
 
 ## Mémorisation et favoris
 
-- En mode Cartes, coche **Quatre niveaux de mémorisation**. Sur un mot neuf, les délais sont de 5 minutes pour Oublié, 1 jour pour Difficile, 3 jours pour Bien et 7 jours pour Facile. Les jours doublent après chaque réussite consécutive, jusqu’à 90 jours. Un oubli réinitialise la série. Le glissement à gauche correspond à Oublié, celui à droite à Bien.
+- Dans **Paramètres**, ouvre **Ancrages et mémorisation**. Les délais fixes par défaut sont de 2 jours pour une réussite et 7 jours pour une erreur. Vérifie la date dans le Lexique après une réponse dans chaque mode. Une journée commence à minuit, heure locale.
+- Sélectionne les délais progressifs et enregistre. Sur un mot neuf, trois réussites donnent 2, 4 puis 8 jours. Une erreur donne 7 jours, puis une réussite donne 2 jours. Le délai des réussites est plafonné à 90 jours.
+- En mode Cartes, coche **Quatre niveaux de mémorisation**. Sur un mot neuf, les délais par défaut sont de 7 jours pour Oublié, 1 jour pour Difficile, 2 jours pour Bien et 14 jours pour Facile. Le glissement à gauche correspond à Oublié, celui à droite à Bien.
+- Dans Accueil et Progrès, consulte les prochaines dates. **Réviser mes ancrages** apparaît dès qu’un mot est arrivé à échéance et prépare les répertoires concernés. Dans Réviser, le filtre **Ancrages à revoir** limite la sélection aux mots échus.
+- Chaque appareil conserve ses réglages. La synchronisation habituelle des scores transporte aussi les échéances et la série progressive. Aucune lecture distante n’est nécessaire pour calculer les délais.
 - Ajoute deux favoris depuis le Lexique ou une carte. Reviens à Révision et choisis **Favoris** dans le filtre Révision. Garde les thèmes correspondants cochés.
 - Active **Concentration** sur une carte. Les commandes secondaires disparaissent. Quitte par le bouton prévu ou Échap.
 - Les autres propositions du premier point, indices progressifs, phrases d’exemple et dictée, ont été exclues conformément au choix des trois étoiles.

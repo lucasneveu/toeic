@@ -43,6 +43,11 @@ function toggleFavorite(i){
  count()
 }
 function libraryActions(tr,id){
+ const due=history[id]?.due
+ if(anchors.mode!=='off'&&due>0){
+   const date=new Date(due).toLocaleDateString('fr-FR')
+   tr.children[0].append(el('br',''),el('small',(anchorDue(history[id])?'À revoir · ':'Prévu le ')+date))
+ }
  if(data[id][4])tr.children[2].append(el('small',' [Image]'))
  const cell=el('td',''),fav=el('button',isFavorite(id)?'Retirer des favoris':'Favori')
  fav.onclick=()=>{toggleFavorite(id);fav.textContent=isFavorite(id)?'Retirer des favoris':'Favori'}

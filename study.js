@@ -30,15 +30,10 @@ function prioritize(ids){
  const rank=id=>{
    const h=history[id]
    if(!h?.tries)return 1.1
-   if(h.due>Date.now())return h.streak===0?1.05:2+h.due/1e14
+   if(anchors.mode!=='off'&&h.due>Date.now())return h.streak===0?1.05:2+h.due/1e14
    return h.correct/h.tries-1/(1+h.streak)
  }
  return [...ids].sort((a,b)=>rank(a)-rank(b))
-}
-function schedule(h,ok,grade){
- const levels=session.config.levels&&session.config.mode==='flash'
- const days=grade==='hard'?1:grade==='easy'?7:levels?3:1
- h.due=Date.now()+(ok?Math.min(90,days*2**(h.streak-1))*86400000:300000)
 }
 function expired(){
  if(session?.deadline&&!session.done&&Date.now()>=session.deadline){
@@ -80,19 +75,7 @@ function renderStudy(){
  $('favorite').textContent=isFavorite(id)?'Retirer des favoris':'Ajouter aux favoris'
  $('favorite').onclick=()=>{toggleFavorite(id);renderStudy()}
  $('difficult').hidden=$('easy').hidden=!levels
- if(levels&&session.config.mode==='flash'&&!a){
-   const factor=2**(history[id]?.streak||0)
-   for(const [button,days] of [['difficult',1],['right',3],['easy',7]]){
-     $(button).title='Prochaine révision dans '+Math.min(90,days*factor)+' j'
-   }
-   $('wrong').title='Prochaine révision dans 5 min'
-   $('difficult').textContent='Difficile · '+Math.min(90,factor)+' j'
-   $('easy').textContent='Facile · '+Math.min(90,7*factor)+' j'
- }
- $('wrong').textContent=levels?'Oublié':'À revoir'
- $('right').textContent=levels?'Bien · '+Math.min(90,3*2**(history[id]?.streak||0))+' j':'Je connais'
- if(levels)$('wrong').textContent='Oublié · 5 min'
- else $('wrong').title=$('right').title=''
+ if(session.config.mode==='flash')anchorButtons(history[id],levels)
  $('prev').hidden=locked
  $('edit').hidden=locked||!a
  $('next').hidden=['exam','speed','pairs'].includes(type)
